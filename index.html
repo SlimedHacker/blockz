@@ -1,0 +1,2541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLOCKZ - V0.9.3</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3Cfilter id='g' x='-60%25' y='-60%25' width='220%25' height='220%25'%3E%3CfeGaussianBlur stdDeviation='2.2' result='b'/%3E%3CfeMerge%3E%3CfeMergeNode in='b'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M32 5 57 19.5 32 34 7 19.5Z' fill='%23ff4fd8' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M7 19.5 32 34 32 61 7 46.5Z' fill='%2300eaff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M57 19.5 32 34 32 61 57 46.5Z' fill='%237d5cff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M32 5 32 34' stroke='%23fff' stroke-opacity='.85' stroke-width='1.2'/%3E%3Cpath d='M7 19.5 32 34 57 19.5' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='1.2'/%3E%3C/svg%3E">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0b0b16;
+            color: #ffffff;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #game-container {
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 3px solid #0f3460;
+            background: #0d0d1a;
+        }
+        #game-container:fullscreen {
+            display: block;
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            box-sizing: border-box;
+            border: none;
+            border-radius: 0;
+            overflow: hidden;
+            background: #000000;
+        }
+        #game-container:fullscreen canvas#gameCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            max-width: none;
+            max-height: none;
+            transform: none;
+            object-fit: fill;
+            flex: none;
+        }
+        canvas {
+            display: block;
+            background: #0d0d1a;
+        }
+        #gameCanvas { position: relative; z-index: 0; }
+        #shaderCanvas {
+            position: absolute;
+            z-index: 1;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+        }
+        #game-container:fullscreen canvas#shaderCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            max-width: none;
+            max-height: none;
+            transform: none;
+            object-fit: fill;
+            margin: 0;
+        }
+        body.light-mode #game-container:fullscreen {
+            background: #eaf2ff;
+        }
+        #settingsBtn { bottom: 54px; left: 20px; }
+        body.light-mode, body.light-mode #game-container { background-color: #eaf2ff; color: #17233b; }
+        body.light-mode .panel { background: rgba(235,245,255,0.88); border-color: #8ba9d6; color: #17233b; }
+        body.light-mode #customPanel, body.light-mode #changelogPanel { background: linear-gradient(145deg, rgba(235,245,255,0.72), rgba(190,215,248,0.58)); border-color: rgba(110,145,195,0.76); color: #17233b; }
+        body.light-mode .settings-option { background:#d7e6fb; color:#243653; border-color:#9ab5df; }
+        body.light-mode .settings-option.active { background:#b8d3fa; color:#10213d; }
+        body.light-mode .settings-note, body.light-mode label { color:#344968; }
+        #settingsPanel {
+            display: none;
+            flex-direction: column;
+            width: min(300px, calc(100% - 28px));
+            max-height: min(72vh, 520px);
+            box-sizing: border-box;
+            padding: 14px 16px;
+            overflow-x: hidden;
+            overflow-y: auto;
+            min-height: 0;
+            overscroll-behavior: contain;
+            direction: rtl;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(120, 190, 255, 0.78) rgba(10, 20, 42, 0.32);
+            background: linear-gradient(145deg, rgba(28, 39, 66, 0.58), rgba(13, 19, 38, 0.42));
+            border: 1px solid rgba(160, 225, 255, 0.58);
+            border-top-color: rgba(255, 255, 255, 0.82);
+            border-left-color: rgba(190, 235, 255, 0.68);
+            border-radius: 16px;
+            box-shadow: 0 18px 55px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(120,190,255,0.12);
+            -webkit-backdrop-filter: blur(16px) saturate(155%);
+            backdrop-filter: blur(16px) saturate(155%);
+            /* Keep the settings content scrollable; RTL places the scrollbar on the left. */
+            overflow-x: hidden;
+            overflow-y: auto;
+            min-height: 0;
+        }
+        #settingsPanel::before {
+            content: "";
+            position: absolute;
+            inset: 1px 1px auto 1px;
+            height: 42%;
+            border-radius: 14px 14px 55% 55%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+        #settingsPanel > * { position: relative; direction: ltr; }
+        #settingsPanel::-webkit-scrollbar { width: 7px; }
+        #settingsPanel::-webkit-scrollbar-track { background: rgba(10, 20, 42, 0.28); border-radius: 8px; }
+        #settingsPanel::-webkit-scrollbar-thumb { background: rgba(120, 190, 255, 0.72); border-radius: 8px; border: 1px solid rgba(255,255,255,0.22); }
+        #settingsPanel::-webkit-scrollbar-thumb:hover { background: rgba(155, 210, 255, 0.92); }
+        body.light-mode #settingsPanel {
+            scrollbar-color: rgba(85, 125, 185, 0.78) rgba(190, 215, 248, 0.38);
+            background: linear-gradient(145deg, rgba(235,245,255,0.76), rgba(190,215,248,0.58));
+            border-color: rgba(110,145,195,0.72);
+            border-top-color: rgba(255,255,255,0.95);
+            border-left-color: rgba(255,255,255,0.88);
+            color: #17233b;
+        }
+        .keybind-list { display:flex; flex-direction:column; gap:5px; margin-top:8px; }
+        .keybind-row { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:11px; color:#dce6ff; }
+        .keybind-button { min-width:76px; padding:6px 9px; border-radius:6px; border:1px solid rgba(130,190,255,.48); background:rgba(15,30,58,.72); color:#fff; font: bold 11px monospace; cursor:pointer; }
+        .keybind-button:hover, .keybind-button.listening { border-color:#4ecca3; box-shadow:0 0 9px rgba(78,204,163,.3); }
+        .keybind-button.listening { color:#4ecca3; }
+        body.light-mode .keybind-row { color:#243653; }
+        body.light-mode .keybind-button { background:rgba(215,230,251,.82); color:#243653; border-color:#9ab5df; }
+        body.light-mode .keybind-button.listening { color:#087b60; border-color:#159b78; }
+        .settings-toggle {
+            display: flex;
+            gap: 8px;
+        }
+        .settings-option {
+            flex: 1;
+            background: #162447;
+            border: 2px solid #0f3460;
+            color: #8c92ac;
+            padding: 12px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 11px;
+            text-align: center;
+            letter-spacing: 0.5px;
+            transition: all 0.15s;
+        }
+        .settings-option:hover:not(:disabled) {
+            border-color: #4ecca3;
+        }
+        .settings-option.active {
+            background: #1f4068;
+            border-color: #4ecca3;
+            color: #fff;
+            box-shadow: inset 0 0 8px rgba(78, 204, 163, 0.25);
+        }
+        .settings-option:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+        .settings-note {
+            font-size: 10px;
+            color: #8c92ac;
+            margin: 10px 0 0 0;
+            line-height: 1.5;
+        }
+        #jumpReminder {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            z-index: 20;
+            width: max-content;
+            max-width: calc(100% - 36px);
+            box-sizing: border-box;
+            padding: 11px 18px;
+            border: 1px solid rgba(160, 225, 255, 0.58);
+            border-top-color: rgba(255, 255, 255, 0.82);
+            border-left-color: rgba(190, 235, 255, 0.68);
+            border-radius: 12px;
+            background: linear-gradient(145deg, rgba(28, 39, 66, 0.82), rgba(13, 19, 38, 0.76));
+            color: #fff;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.25);
+            -webkit-backdrop-filter: blur(14px) saturate(155%);
+            backdrop-filter: blur(14px) saturate(155%);
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 0.3px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -150%);
+        }
+        #jumpReminder::before {
+            content: "";
+            position: absolute;
+            inset: 1px 1px auto;
+            height: 55%;
+            border-radius: 10px 10px 50% 50%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.14), transparent);
+            pointer-events: none;
+        }
+        #jumpReminder.show { animation: reminderSlideIn 0.42s cubic-bezier(0.2, 1.25, 0.35, 1) forwards; }
+        #jumpReminder.hide { animation: reminderSlideOut 0.32s ease-in forwards; }
+        #jumpReminder > span { position: relative; }
+        body.light-mode #jumpReminder {
+            background: linear-gradient(145deg, rgba(235,245,255,0.94), rgba(190,215,248,0.9));
+            border-color: rgba(110,145,195,0.76);
+            border-top-color: rgba(255,255,255,0.95);
+            border-left-color: rgba(255,255,255,0.88);
+            color: #17233b;
+        }
+        @keyframes reminderSlideIn {
+            from { opacity: 0; transform: translate(-50%, -150%); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        @keyframes reminderSlideOut {
+            from { opacity: 1; transform: translate(-50%, 0); }
+            to { opacity: 0; transform: translate(-50%, -150%); }
+        }
+        #hud {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 25px;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            pointer-events: none;
+            z-index: 3;
+            font-family: monospace;
+            background: rgba(13, 13, 26, 0.7);
+            padding: 8px 15px;
+            border-radius: 4px;
+            border: 1px solid rgba(15, 52, 96, 0.5);
+        }
+        .menu-btn {
+            position: absolute;
+            background: #162447;
+            color: #fff;
+            border: 2px solid #0f3460;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            z-index: 10;
+            transition: all 0.2s;
+        }
+        .menu-btn:hover {
+            background: #1f4068;
+            border-color: #4ecca3;
+        }
+        #customBtn { top: 20px; left: 20px; }
+        #fullscreenBtn { bottom: 14px; left: 20px; }
+        #versionText {
+            position: absolute;
+            bottom: 62px;
+            right: 20px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #555b70;
+            z-index: 10;
+            pointer-events: none;
+            font-weight: bold;
+        }
+        .panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #1a1a2e;
+            border: 3px solid #0f3460;
+            border-radius: 8px;
+            color: #fff;
+            padding: 20px;
+            z-index: 100;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+        }
+        #customPanel {
+            display: none;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            width: 280px;
+            background: linear-gradient(145deg, rgba(28, 39, 66, 0.58), rgba(13, 19, 38, 0.42));
+            border: 1px solid rgba(160, 225, 255, 0.58);
+            border-top-color: rgba(255, 255, 255, 0.82);
+            border-left-color: rgba(190, 235, 255, 0.68);
+            border-radius: 16px;
+            box-shadow: 0 18px 55px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(120,190,255,0.12);
+            -webkit-backdrop-filter: blur(16px) saturate(155%);
+            backdrop-filter: blur(16px) saturate(155%);
+            overflow: hidden;
+        }
+        #customPanel::before {
+            content: "";
+            position: absolute;
+            z-index: 0;
+            inset: 1px 1px auto 1px;
+            height: 42%;
+            border-radius: 14px 14px 55% 55%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+        #customPanel > * { position: relative; z-index: 1; }
+
+        .panel {
+            background: linear-gradient(145deg, rgba(28,39,66,.62), rgba(13,19,38,.46));
+            border: 1px solid rgba(160,225,255,.62);
+            border-top-color: rgba(255,255,255,.84);
+            border-left-color: rgba(190,235,255,.72);
+            border-radius: 16px;
+            box-shadow: 0 18px 55px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(120,190,255,.12);
+            -webkit-backdrop-filter: blur(16px) saturate(155%);
+            backdrop-filter: blur(16px) saturate(155%);
+        }
+        .panel-close { position:absolute; top:8px; right:9px; z-index:5; width:28px; height:28px; padding:0; border:1px solid rgba(160,225,255,.58); border-radius:8px; background:rgba(15,30,58,.58); color:#eaf4ff; font:bold 22px/24px 'Segoe UI',sans-serif; cursor:pointer; }
+        .panel-close:hover { background:rgba(78,204,163,.28); border-color:#4ecca3; }
+        body.light-mode .panel-close { color:#20324f; background:rgba(215,230,251,.76); }
+        #selectorPanel { background:linear-gradient(145deg,rgba(28,39,66,.62),rgba(13,19,38,.46)); }
+        body.light-mode #selectorPanel { background:linear-gradient(145deg,rgba(235,245,255,.78),rgba(190,215,248,.62)); color:#17233b; }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-group label {
+            font-size: 11px;
+            color: #8c92ac;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        input, select {
+            background: #162447;
+            border: 2px solid #0f3460;
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+        .custom-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 10px;
+        }
+        #previewCanvas {
+            background: #111122;
+            border: 2px solid #0f3460;
+            border-radius: 4px;
+        }
+        .save-btn {
+            background: #4ecca3;
+            color: #1a1a2e;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            height: 38px;
+        }
+        #pausePanel {
+            display: none;
+            flex-direction: column;
+            width: 290px;
+            background: linear-gradient(145deg, rgba(28, 39, 66, 0.58), rgba(13, 19, 38, 0.42));
+            border: 1px solid rgba(160, 225, 255, 0.58);
+            border-top-color: rgba(255, 255, 255, 0.82);
+            border-left-color: rgba(190, 235, 255, 0.68);
+            border-radius: 16px;
+            padding: 30px 22px;
+            gap: 16px;
+            text-align: center;
+            box-shadow: 0 18px 55px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(120,190,255,0.12);
+            -webkit-backdrop-filter: blur(16px) saturate(155%);
+            backdrop-filter: blur(16px) saturate(155%);
+            animation: panelBounce 0.45s cubic-bezier(0.25, 1.4, 0.5, 1.15) forwards;
+        }
+        #pausePanel::before {
+            content: "";
+            position: absolute;
+            inset: 1px 1px auto 1px;
+            height: 42%;
+            border-radius: 14px 14px 55% 55%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+        #pausePanel > * { position: relative; }
+        @keyframes panelBounce {
+            0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+            55% { transform: translate(-50%, -50%) scale(1.16); opacity: 0.9; }
+            78% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.95; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .pause-title {
+            color: #ff5f5f;
+            margin: 0 0 5px 0;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 10px rgba(255, 95, 95, 0.2);
+        }
+        .img-style-btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-sizing: border-box;
+            text-transform: uppercase;
+            transition: transform 0.1s;
+        }
+        .img-style-btn:active { transform: scale(0.98); }
+        .btn-img-resume {
+            background: #152c33;
+            color: #ffffff;
+            border: 2px solid #2bbfa3;
+            box-shadow: inset 0 0 8px rgba(43, 191, 163, 0.3);
+        }
+        .btn-img-quit {
+            background: #24141a;
+            color: #ff5f5f;
+            border: 2px solid #802b3b;
+        }
+        #selectorPanel {
+            display: none;
+            flex-direction: column;
+            width: 480px;
+            max-height: 410px;
+            background: #111122;
+            border: 2px solid #0f3460;
+        }
+        .selector-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            overflow-y: auto;
+            max-height: 300px;
+            padding: 5px;
+            margin-bottom: 15px;
+        }
+        .selector-node {
+            background: #162447;
+            border: 2px solid #0f3460;
+            color: #fff;
+            border-radius: 13px;
+            padding: 12px 4px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+        .selector-node:hover {
+            background: #1f4068;
+            border-color: #4ecca3;
+        }
+        .selector-node .num { font-weight: bold; font-size: 12px; }
+        .selector-node .score { font-size: 9px; color: #8c92ac; margin-top: 4px; font-family: monospace; }
+        .selector-node.completed .score { color: #4ecca3; }
+
+        /* Changelog uses the same button styling as the other home-screen controls. */
+        #changelogToggle {
+            top: auto;
+            right: 20px;
+            bottom: 20px;
+            left: auto;
+        }
+        #changelogPanel {
+            display: none;
+            position: absolute;
+            right: 20px;
+            top: auto;
+            bottom: 58px;
+            z-index: 130;
+            width: min(310px, calc(100% - 24px));
+            max-height: min(62%, 310px);
+            box-sizing: border-box;
+            padding: 12px 13px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            color: #f3f6ff;
+            background: linear-gradient(145deg, rgba(28, 39, 66, 0.58), rgba(13, 19, 38, 0.42));
+            border: 1px solid rgba(160, 225, 255, 0.62);
+            border-top-color: rgba(255,255,255,0.82);
+            border-radius: 12px;
+            box-shadow: 0 18px 55px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -1px 0 rgba(120,190,255,0.12);
+            -webkit-backdrop-filter: blur(16px) saturate(155%);
+            backdrop-filter: blur(16px) saturate(155%);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(120,190,255,.78) rgba(10,20,42,.32);
+        }
+        #changelogPanel h3 {
+            margin: 0 0 4px;
+            color: #4ecca3;
+            text-align: center;
+            font-size: 16px;
+            letter-spacing: 1px;
+        }
+        #changelogPanel .changelog-subtitle {
+            margin: 0 0 10px;
+            text-align: center;
+            color: #aebbd5;
+            font-size: 10px;
+        }
+
+        /* Desktop home-menu placement follows the original BLOCKZ layout. */
+        #homeMenuButtons { position:absolute; z-index:26; inset:0; display:block; pointer-events:none; }
+        #homeMenuButtons .menu-btn { position:absolute; min-width:132px; text-align:center; pointer-events:auto; }
+        #customBtn { top:4%; left:3.5%; right:auto; bottom:auto; }
+        #settingsBtn { top:auto; left:3.5%; right:auto; bottom:11%; }
+        #fullscreenBtn { top:auto; left:3.5%; right:auto; bottom:2%; }
+        #changelogToggle { top:auto; left:auto; right:2%; bottom:2%; }
+        #mobilePauseBtn, #mobileControls, #mobileStartBtn { display:none; }
+        /* Mobile Layout groups all four home buttons into a vertical top-right list. */
+        body.mobile-layout #homeMenuButtons { inset:auto 12px auto auto; top:12px; width:auto; height:auto; display:flex; flex-direction:column; align-items:stretch; gap:7px; }
+        body.mobile-layout #homeMenuButtons .menu-btn { position:relative; inset:auto; min-width:116px; padding:9px 10px; font-size:11px; text-align:center; }
+        body.mobile-layout #changelogPanel { top:158px; right:12px; bottom:auto; max-height:min(55vh,330px); }
+        body.mobile-layout.game-running #mobilePauseBtn { display:block; }
+        body.mobile-layout.game-running #mobileControls { display:flex; }
+        body.mobile-layout.game-running #homeMenuButtons { display:none; }
+        body.mobile-layout.game-running #changelogPanel { display:none !important; }
+
+        #mobilePauseBtn { position:absolute; top:12px; left:12px; z-index:25; padding:10px 15px; border-radius:9px; color:#fff; background:rgba(22,36,71,.9); border:2px solid rgba(120,190,255,.72); font-weight:800; font-size:13px; touch-action:manipulation; }
+        #mobileStartBtn { position:absolute; top:58px; left:12px; z-index:25; padding:10px 19px; border-radius:9px; color:#fff; background:rgba(22,36,71,.9); border:2px solid rgba(78,204,163,.78); font-weight:800; font-size:13px; touch-action:manipulation; }
+        body.mobile-layout.game-running #mobileStartBtn { display:none !important; }
+        body.mobile-layout:not(.game-running) #mobileStartBtn { display:block; }
+        #mobileControls { position:absolute; left:0; right:0; bottom:12px; z-index:24; justify-content:space-between; align-items:flex-end; padding:0 16px; pointer-events:none; user-select:none; }
+        .mobile-control-group { display:flex; gap:10px; pointer-events:auto; }
+        .mobile-control { width:62px; height:62px; border-radius:16px; border:2px solid rgba(160,225,255,.78); background:rgba(22,36,71,.84); color:#fff; font-size:27px; font-weight:900; box-shadow:0 5px 15px rgba(0,0,0,.35); touch-action:none; }
+        .mobile-control:active, .mobile-control.pressed { background:rgba(43,191,163,.88); transform:scale(.96); }
+        body.mobile-layout { min-height:100dvh; justify-content:center; }
+        body.mobile-layout #game-container { width:min(100vw,800px); border-width:0; border-radius:0; }
+        body.mobile-layout #gameCanvas { width:100%; height:auto; aspect-ratio:8 / 5; }
+        body.mobile-layout #shaderCanvas { width:100%; height:100%; }
+        body.mobile-layout #mobileControls, body.mobile-layout #mobilePauseBtn { display:flex; }
+        body.mobile-layout #hud { top:10px; right:10px; gap:8px; padding:6px 8px; font-size:10px; }
+        body.mobile-layout #versionText { display:none; }
+        @media(max-width:520px) { body.mobile-layout #mobileControls { padding:0 12px; } body.mobile-layout .mobile-control { width:56px; height:56px; } body.mobile-layout #hud { font-size:9px; gap:6px; } body.mobile-layout #changelogPanel { top:150px; right:12px; } }
+
+        .changelog-entry {
+            padding: 7px 2px;
+            border-top: 1px solid rgba(160,190,230,.16);
+            font-size: 10px;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+        .changelog-entry strong { color: #76e3c1; font-family: monospace; font-size: 11px; }
+        body.light-mode #changelogPanel {
+            color: #20324f;
+            background: linear-gradient(145deg, rgba(235,245,255,.97), rgba(190,215,248,.94));
+            border-color: rgba(110,145,195,.76);
+            scrollbar-color: rgba(85,125,185,.78) rgba(190,215,248,.38);
+        }
+        body.light-mode #changelogPanel h3 { color: #087b60; }
+        body.light-mode #changelogPanel .changelog-subtitle { color: #536987; }
+        body.light-mode .changelog-entry { border-top-color: rgba(70,100,145,.2); }
+        body.light-mode .changelog-entry strong { color: #087b60; }
+        #changelogPanel::-webkit-scrollbar { width: 6px; }
+        #changelogPanel::-webkit-scrollbar-thumb { background: rgba(120,190,255,.72); border-radius: 8px; }
+        @media (max-width: 520px) {
+            #changelogPanel { width: min(280px, calc(100% - 20px)); right: 10px; bottom: 58px; }
+            #changelogToggle { right: 10px; bottom: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+        <canvas id="shaderCanvas" width="800" height="500"></canvas>
+        <div id="hud">
+            <div id="levelDisplay">LEVEL: 1 / 40</div>
+            <div id="timerDisplay">TIME: 0.00s</div>
+            <div id="deathDisplay">DEATHS - 0</div>
+        </div>
+        <div id="jumpReminder" role="status" aria-live="polite"><span>Remember to jump!</span></div>
+        <nav id="homeMenuButtons" aria-label="Home menu">
+            <button id="changelogToggle" class="menu-btn" type="button" aria-expanded="false" aria-controls="changelogPanel" onclick="toggleChangelog()">Changelog</button>
+            <button id="settingsBtn" class="menu-btn" onclick="openSettings()">Settings</button>
+            <button id="customBtn" class="menu-btn" onclick="openCustomizer()">Customization</button>
+            <button id="fullscreenBtn" class="menu-btn" onclick="toggleFullscreen()">Fullscreen</button>
+        </nav>
+        <div id="versionText">V0.9.3</div>
+        <button id="mobilePauseBtn" type="button" onclick="openPauseMenu()">Pause</button>
+        <button id="mobileStartBtn" type="button" onclick="startRun()">Start</button>
+        <div id="mobileControls" aria-label="Touch controls">
+            <div class="mobile-control-group"><button class="mobile-control" type="button" data-mobile-action="left" aria-label="Move left">←</button><button class="mobile-control" type="button" data-mobile-action="right" aria-label="Move right">→</button></div>
+            <div class="mobile-control-group"><button class="mobile-control" type="button" data-mobile-action="jump" aria-label="Jump">↑</button></div>
+        </div>
+
+        <div id="customPanel" class="panel">
+            <h3 style="margin: 0 0 5px 0; color: #4ecca3;">Edit Chatacter Color And More!</h3>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="usernameInput" maxlength="12" oninput="updateLivePreview()">
+            </div>
+            <div class="form-group">
+                <label>Cube Color</label>
+                <input type="color" id="colorInput" onchange="updateLivePreview()">
+            </div>
+            <div class="form-group">
+                <label>Text Colour</label>
+                <input type="color" id="textColorInput" value="#ffffff" onchange="updateLivePreview()">
+            </div>
+            <div class="form-group">
+                <label>Character Shape</label>
+                <select id="shapeSelect" onchange="updateLivePreview()">
+                    <option value="Cube" selected>Standard Cube</option>
+                    <option value="Fish Cube">Fish Cube</option>
+                    <option value="Kitty Cube">Kitty Cube</option>
+                    <option value="Ky">Ky</option>
+                    <option value="Circle">Circle</option>
+                    <option value="Triangle">Triangle</option>
+                    <option value="Diamond">Diamond</option>
+                    <option value="Hexagon">Hexagon</option>
+                    <option value="Pentagon">Pentagon</option>
+                    <option value="Star">Star</option>
+                    <option value="Spike">Spike</option>
+                    <option value="UFO">UFO</option>
+                    <option value="Rocket">Rocket</option>
+                    <option value="Crown">Crown</option>
+                    <option value="Shield">Shield</option>
+                    <option value="Lightning">Lightning</option>
+                    <option value="Gear">Gear</option>
+                    <option value="Flame">Flame</option>
+                    <option value="Leaf">Leaf</option>
+                    <option value="Gem">Gem</option>
+                    <option value="Orb">Orb</option>
+                    <option value="Portal">Portal</option>
+                    <option value="Robot">Robot</option>
+                    <option value="Alien">Alien</option>
+                    <option value="Mushroom">Mushroom</option>
+                    <option value="Heart">Heart</option>
+                    <option value="Moon">Moon</option>
+                    <option value="Sun">Sun</option>
+                    <option value="Comet">Comet</option>
+                    <option value="Glider">Glider</option>
+
+                    <option value="Arrow">Arrow</option>
+                    <option value="Bolt">Bolt</option>
+                    <option value="Prism">Prism</option>
+                    <option value="Asterisk">Asterisk</option>
+                    <option value="Cross">Cross</option>
+                    <option value="Crescent">Crescent</option>
+                    <option value="Wave">Wave</option>
+                    <option value="Kite">Kite</option>
+                    <option value="Shard">Shard</option>
+                    <option value="Flare">Flare</option>
+                    <option value="Spiral">Spiral</option>
+                    <option value="Pyramid">Pyramid</option>
+                    <option value="Cube Bot">Cube Bot</option>
+                    <option value="Mask">Mask</option>
+                    <option value="Skull">Skull</option>
+                    <option value="Droid">Droid</option>
+                    <option value="Sonic">Sonic</option>
+                    <option value="Comet II">Comet II</option>
+                    <option value="Rune">Rune</option>
+                    <option value="Crystal">Crystal</option>
+                    <option value="Eye">Eye</option>
+                    <option value="Jelly">Jelly</option>
+                    <option value="Meteor">Meteor</option>
+                    <option value="Vortex">Vortex</option>
+                    <option value="Clover">Clover</option>
+                    <option value="Badge">Badge</option>
+                    <option value="Saw">Saw</option>
+                    <option value="Beacon">Beacon</option>
+                    <option value="Wing">Wing</option>
+                    <option value="Nova">Nova</option>
+                </select>
+            </div>
+            <div class="custom-footer">
+                <canvas id="previewCanvas" width="100" height="70"></canvas>
+                <button class="save-btn" onclick="saveCustomizer()">SAVE CONFIG</button>
+            </div>
+        </div>
+
+        <div id="pausePanel" class="panel">
+            <div class="pause-title">Game Paused</div>
+            <button class="img-style-btn btn-img-resume" onclick="closePauseMenu()">RESUME RUN</button>
+            <button class="img-style-btn btn-img-quit" onclick="returnToTitle()">END RUN</button>
+        </div>
+
+        <div id="selectorPanel" class="panel">
+            <h3 style="margin: 0 0 15px 0; color: #4ecca3; text-align: center; font-size: 18px; letter-spacing: 1px;">SELECT GAME TRACK ZONE</h3>
+            <div class="selector-grid" id="selectorGrid"></div>
+            <button class="img-style-btn btn-img-quit" style="padding: 10px; font-size: 12px;" onclick="closeSelector()">Exit Selector</button>
+        </div>
+
+        <div id="settingsPanel" class="panel">
+            <button class="panel-close" type="button" aria-label="Close Settings" onclick="closeSettings()">×</button>
+            <h3 style="margin: 0 0 15px 0; color: #4ecca3; text-align: center; font-size: 18px; letter-spacing: 1px;">SETTINGS</h3>
+            <div class="form-group">
+                <label>Render Mode</label>
+                <div class="settings-toggle">
+                    <button id="modeShaderBtn" class="settings-option" onclick="setRenderMode('shader')">Shader</button>
+                    <button id="modeNormalBtn" class="settings-option" onclick="setRenderMode('normal')">Normal</button>
+                </div>
+                <p class="settings-note">Shader Mode adds Shadows, Slime Splats when Landing and More!</p>
+            </div>
+            <div class="form-group" style="margin-top:12px;">
+                <label>Keybinds</label>
+                <div id="keybindRows" class="keybind-list">
+                    <div class="keybind-row"><span>Move left</span><button class="keybind-button" data-bind="left" onclick="beginKeybindChange('left')">A</button></div>
+                    <div class="keybind-row"><span>Move right</span><button class="keybind-button" data-bind="right" onclick="beginKeybindChange('right')">D</button></div>
+                    <div class="keybind-row"><span>Jump</span><button class="keybind-button" data-bind="jump" onclick="beginKeybindChange('jump')">W</button></div>
+                    <div class="keybind-row"><span>Pause / Resume</span><button class="keybind-button" data-bind="pause" onclick="beginKeybindChange('pause')">R</button></div>
+                    <div class="keybind-row"><span>Close menus</span><button class="keybind-button" data-bind="close" onclick="beginKeybindChange('close')">Esc</button></div>
+                </div>
+                <p id="keybindHint" class="settings-note">Select a key, then press the new key. If it is already assigned, its previous action will be cleared.</p>
+                <button class="settings-option" style="width:100%; margin-top:7px;" onclick="resetKeybinds()">RESET KEYBINDS</button>
+            </div>
+            <div class="form-group" style="margin-top:8px;">
+                <label for="mobileLayoutBtn">Mobile Layout</label>
+                <button id="mobileLayoutBtn" class="settings-option" style="width:100%;" type="button" onclick="toggleMobileLayout()" aria-pressed="false">OFF</button>
+                <p class="settings-note">Turns on touch arrows for left, right and jumping, plus a Pause button in the top-left corner.</p>
+            </div>
+            <div class="form-group" style="margin-top:8px;">
+                <label for="movPlatExBtn">MovPlat(EX)</label>
+                <button id="movPlatExBtn" class="settings-option" style="width:100%;" type="button" onclick="toggleMovPlatEx()" aria-pressed="false">OFF</button>
+                <p class="settings-note">Playtesting mode: adds different moving platforms to Levels 30–40.</p>
+            </div>
+            <div class="form-group" style="margin-top:8px;">
+                <label>Appearance</label>
+                <div class="settings-toggle">
+                    <button id="darkModeBtn" class="settings-option active" onclick="setTheme('dark')">Dark</button>
+                    <button id="lightModeBtn" class="settings-option" onclick="setTheme('light')">Light</button>
+                </div>
+            </div>
+            <div class="form-group" style="margin-top:8px;">
+                <label for="inactivityPauseBtn">Inactivity Pause</label>
+                <button id="inactivityPauseBtn" class="settings-option" style="width:100%;" type="button" onclick="toggleInactivityPause()" aria-pressed="false">OFF</button>
+                <p class="settings-note">Automatically pauses the level after 60 seconds without keyboard or pointer activity. Off by default.</p>
+            </div>
+        </div>
+
+        
+        <section id="changelogPanel" aria-label="BLOCKZ Changelog">
+            <h3>Blockz Changelog</h3>
+            <p class="changelog-subtitle">Adds a Changelog for all the versions</p>
+            <div class="changelog-entry"><strong>Versions from Latest to Oldest</strong></div>
+            <div class="changelog-entry"><strong>0.9.3</strong> - Added moving hazards, fading platforms and 30 new character designs. Updated menus with a glossy transparent style and moved the Settings close button to the top-right.</div>
+            <div class="changelog-entry"><strong>0.9.2</strong> - Added support for School locked Chromebooks and low end devices.</div>
+            <div class="changelog-entry"><strong>0.9.1</strong> - Added playtesting for moving platforms.</div>\n            <div class="changelog-entry"><strong>0.9.0</strong> - Added rounded edges for Level Selector, also rounded edges for the ‘Ky’ Cube and made the portal to move onto the next level more glowy in ‘Shader’ Mode.</div>
+            <div class="changelog-entry"><strong>0.8.9</strong> - Added transparent effect to Changelog and Customization.</div>
+            <div class="changelog-entry"><strong>0.8.8</strong> - Bug Fixes for Fullscreen Mode and ‘Shader’ Mode.</div>
+            <div class="changelog-entry"><strong>0.8.7</strong> - Fixed Bug where in Fullscreen Mode, it would duplicate part of the screen.</div>
+            <div class="changelog-entry"><strong>0.8.6</strong> - Fixed Bug with Fullscreen Mode and added a Start button for Mobile Mode.</div>
+            <div class="changelog-entry"><strong>0.8.5</strong> - Removed text at the bottom of the Home Screen.</div>
+            <div class="changelog-entry"><strong>0.8.4</strong> - Added a Text Colour changer under Customization.</div>
+            <div class="changelog-entry"><strong>0.8.3</strong> - Added a cube called ‘Ky’.</div>
+            <div class="changelog-entry"><strong>0.8.2</strong> — At 5 Deaths, the Player will get a notification that reminds them to jump.</div>
+            <div class="changelog-entry"><strong>0.8.1</strong> — Made it so the Timer doesn’t start until the Player moves.</div>
+            <div class="changelog-entry"><strong>0.8.0</strong> — Bug Fixes for Mobile Layout not working, and changed some text with the Kill Counter.</div>
+            <div class="changelog-entry"><strong>0.7.9</strong> — Fixed More Level Bugs and Softened Shadows for platforms.</div>
+            <div class="changelog-entry"><strong>0.7.8</strong> — Polishing, Bug fixes, Level Variation.</div>
+            <div class="changelog-entry"><strong>0.7.7</strong> — Increased Gap between Settings Menu and Fullscreen Button.</div>
+            <div class="changelog-entry"><strong>0.7.6</strong> — Fixed Mobile Layout Settings.</div>
+            <div class="changelog-entry"><strong>0.7.5</strong> — Bug fixes for Mobile Layout.</div>
+            <div class="changelog-entry"><strong>0.7.4</strong> — Added a Mobile Layout for BLOCKZ in Settings Menu.</div>
+            <div class="changelog-entry"><strong>0.7.3</strong> — Removed (Experimental) word from ‘Shader’ Mode &amp; removed (Fixed) from Normal Mode. Made Default selection for Graphics options to be Normal Mode.</div>
+            <div class="changelog-entry"><strong>0.7.2</strong> — Added 30 more Levels.</div>
+            <div class="changelog-entry"><strong>0.7.1</strong> — Fixed bug in Changelog typo.</div>
+            <div class="changelog-entry"><strong>0.7.0</strong> — Bug fixed where the Changelog was covering the Version Label.</div>
+            <div class="changelog-entry"><strong>0.6.9</strong> — Renamed Changelog and moved position bug.</div>
+            <div class="changelog-entry"><strong>0.6.8</strong> — Bug fixed with Changelog where it would show in the game and pause menu. Redesign of Changelog button.</div>
+            <div class="changelog-entry"><strong>0.6.7</strong> — Added 20 More Cubes</div>
+            <div class="changelog-entry"><strong>0.6.6</strong> — Changed Player speed to 4(1 faster than 0.6.4).</div>
+            <div class="changelog-entry"><strong>0.6.5</strong> — Bug fixes for inactivity toggle in Settings where it would only pause after 10 minutes.</div>
+            <div class="changelog-entry"><strong>0.6.4</strong> — Made the player slower(from 4.8 to 3).</div>
+            <div class="changelog-entry"><strong>0.6.3</strong> — Fixed Bug for the inactivity toggle in Settings where it doesn’t work.</div>
+            <div class="changelog-entry"><strong>0.6.2</strong> — Added an inactivity toggle in Settings(off my default) that automatically pauses the level after 60 seconds without activity.</div>
+            <div class="changelog-entry"><strong>0.6.1</strong> — Added a new Changelog and bug fixes.</div>
+            <div class="changelog-entry"><strong>0.6.0</strong> — Added Glossy, Transparent effect to Settings menu, Added a shadow effect to the platforms and the player while jumping or on ground.</div>
+            <div class="changelog-entry"><strong>0.5.9</strong> — Added a close button in the Settings menu.</div>
+            <div class="changelog-entry"><strong>0.5.8</strong> — Added a sun to ‘Shader’ Mode and fixed bugs for Scrolling Feature and the slime Splat effect.</div>
+            <div class="changelog-entry"><strong>0.5.7</strong> — Fixed a bug with Light and Dark Mode, added a slime Splat effect while in ‘Shader’ Mode.</div>
+            <div class="changelog-entry"><strong>0.5.6</strong> — Fixed custom Keybinds where it would allow you to use 2 keybinds as the same.</div>
+            <div class="changelog-entry"><strong>0.5.5</strong> — Fixed Bug where Scrolling Feature would not work.</div>
+            <div class="changelog-entry"><strong>0.5.3</strong> — Added Scroll bar and Scrolling Feature to the Settings menu.</div>
+            <div class="changelog-entry"><strong>0.5.2</strong> — Added a custom Keybinds in the Settings menu.</div>
+            <div class="changelog-entry"><strong>0.5.1</strong> — Fixed Fullscreen bug where it would close all other tabs.</div>
+            <div class="changelog-entry"><strong>0.5.0</strong> — Added a Glossy, Transparent effect for the Pause Menu while in game.</div>
+            <div class="changelog-entry"><strong>0.4.9</strong> — Added a Light and Dark mode in the Settings Menu.</div>
+            <div class="changelog-entry"><strong>0.4.7</strong> — Added a Scrolling feature for levels, allowing levels to be much LARGER.</div>
+            <div class="changelog-entry"><strong>0.4.6</strong> — Changed Version numbering system and started work on ‘Shader’ Mode, making it more glossy.</div>
+            <div class="changelog-entry"><strong>4.5</strong> — Changed Icon for Kitty Cube and Fish Cube.</div>
+            <div class="changelog-entry"><strong>4.4</strong> — Fixes for ‘Shader’ Mode.</div>
+            <div class="changelog-entry"><strong>4.3</strong> — Added ‘Shader’ Mode, bug fixes.</div>
+            <div class="changelog-entry"><strong>4.2</strong> — Removed Changelog(too many bugs).</div>
+            <div class="changelog-entry"><strong>4.1</strong> — Added Pause Menu, Changelog.</div>
+            <div class="changelog-entry"><strong>3.2</strong> — Makes the coloured floating cubes pass by off screen.</div>
+            <div class="changelog-entry"><strong>3.1</strong> — Bug fixes with the coloured cubes in the background.</div>
+            <div class="changelog-entry"><strong>3.0</strong> — Added Neon changing title named ‘BLOCKZ’, added floating coloured cubes in the background.</div>
+            <div class="changelog-entry"><strong>2.9</strong> — Fixes Fullscreen Mode bugs.</div>
+            <div class="changelog-entry"><strong>2.8</strong> — 2.4 through 2.8 was bundled for bug fixes and issues with it crashing Chromebooks.</div>
+            <div class="changelog-entry"><strong>2.3</strong> — Added Kitty Cube and bug fixes.</div>
+            <div class="changelog-entry"><strong>2.2</strong> — Fixes Fish Cube bugs.</div>
+            <div class="changelog-entry"><strong>2.1</strong> — Added Fish Cube.</div>
+            <div class="changelog-entry"><strong>2.0</strong> — Removes Changelog, bug fixes.</div>
+            <div class="changelog-entry"><strong>1.9</strong> — 1.1 through 1.9 was bundled due to storage and optimization issues. Added a cube colour changer.</div>
+            <div class="changelog-entry"><strong>1.0</strong> — Bug Fixes and added Fullscreen Mode</div>
+            <div class="changelog-entry"><strong>0.9</strong> — Added a built-in Changelog</div>
+            <div class="changelog-entry"><strong>0.8</strong> — Added 6 more cubes and a Customization tab on the Home screen.</div>
+            <div class="changelog-entry"><strong>0.7</strong> — Fix Performance Issues with Battery Saver on Chromebooks</div>
+            <div class="changelog-entry"><strong>0.6</strong> — Bug Fixes.</div>
+            <div class="changelog-entry"><strong>0.5</strong> — Updates physics engine.</div>
+            <div class="changelog-entry"><strong>0.4</strong> — Added splat particles and jiggle jumping up &amp; down.</div>
+            <div class="changelog-entry"><strong>0.3</strong> — Bug Fixes.</div>
+            <div class="changelog-entry"><strong>0.2</strong> — Bug Fixes.</div>
+            <div class="changelog-entry"><strong>0.1</strong> — Added Cube, and simple falling &amp; jumping. Death Counter, Timer and 2 Levels.</div>
+        </section>
+    </div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+ctx.imageSmoothingEnabled = true;
+const pCanvas = document.getElementById("previewCanvas");
+const pCtx = pCanvas.getContext("2d");
+
+// Ky character portrait (embedded so BLOCKZ stays a single HTML file).
+const kyCharacterImage = new Image();
+kyCharacterImage.src = "data:image/jpeg;base64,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";
+
+const customPanel = document.getElementById("customPanel");
+const pausePanel = document.getElementById("pausePanel");
+const selectorPanel = document.getElementById("selectorPanel");
+const selectorGrid = document.getElementById("selectorGrid");
+const hud = document.getElementById("hud");
+
+function toggleChangelog() {
+    const panel = document.getElementById("changelogPanel");
+    const button = document.getElementById("changelogToggle");
+    const isHomeScreen = gameState === "TITLE" && customPanel.style.display !== "grid" && selectorPanel.style.display !== "flex" && settingsPanel.style.display !== "flex";
+    if (!isHomeScreen) return;
+    const isOpen = panel.style.display === "block";
+    panel.style.display = isOpen ? "none" : "block";
+    button.setAttribute("aria-expanded", String(!isOpen));
+}
+
+
+const customBtn = document.getElementById("customBtn");
+const fullscreenBtn = document.getElementById("fullscreenBtn");
+const settingsBtn = document.getElementById("settingsBtn");
+const versionText = document.getElementById("versionText");
+const shaderCanvas = document.getElementById("shaderCanvas");
+const settingsPanel = document.getElementById("settingsPanel");
+const modeShaderBtn = document.getElementById("modeShaderBtn");
+const modeNormalBtn = document.getElementById("modeNormalBtn");
+
+const levelDisplay = document.getElementById("levelDisplay");
+const timerDisplay = document.getElementById("timerDisplay");
+const deathDisplay = document.getElementById("deathDisplay");
+
+let gameState = "TITLE";
+let isPaused = false;
+let inactivityPauseEnabled = localStorage.getItem("blockz_inactivity_pause") === "true";
+let lastActivityAt = Date.now();
+let inactivityPauseTimer = null;
+const INACTIVITY_PAUSE_MS = 60000;
+let startTime = 0;
+let timerStarted = false;
+let pauseStartTime = 0;
+let levelStartTime = 0;
+let finalTime = 0;
+let currentLevel = 0;
+let deathCount = 0;
+let jumpReminderTimeout = null;
+let bgHue = 220;
+let levelFreezeUntil = 0;
+let shadersEnabled = localStorage.getItem("blockz_render_mode") === "shader";
+let shaderShock = 0;
+
+let camera = { x: 0, targetX: 0, lerpFactor: 0.085 };
+
+let player = {
+    x: 40, y: 300, width: 24, height: 24,
+    vx: 0, vy: 0, speed: 4, friction: 0.85,
+    gravity: 0.48, jumpForce: 11.8,
+    grounded: false, scaleX: 1, scaleY: 1, username: "Player",
+    color: "#4ecca3", textColor: "#ffffff", shape: "Cube", lookRight: true
+};
+
+let keys = {};
+let mobileLayoutEnabled = localStorage.getItem("blockz_mobile_layout") === "true";
+let movPlatExEnabled = localStorage.getItem("blockz_movplat_ex") === "true";
+let standingPlatform = null;
+let mobileKeys = { left:false, right:false, jump:false };
+const DEFAULT_KEYBINDS = { left: "KeyA", right: "KeyD", jump: "KeyW", pause: "KeyR", close: "Escape" };
+let keybinds = (() => {
+    try { return { ...DEFAULT_KEYBINDS, ...JSON.parse(localStorage.getItem("blockz_keybinds") || "{}") }; }
+    catch (_) { return { ...DEFAULT_KEYBINDS }; }
+})();
+let listeningForKeybind = null;
+const keybindLabels = { left: "Move left", right: "Move right", jump: "Jump", pause: "Pause / Resume", close: "Close menus" };
+let bgBlocks = [];
+let landingParticles = [];
+let landingSplats = [];
+let portalParticles = [];
+
+for (let i = 0; i < 25; i++) {
+    let size = Math.random() * 35 + 10;
+    bgBlocks.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        width: size, height: size,
+        speed: (size / 45) * 2.5 + 0.4,
+        hueOffset: Math.random() * 360,
+        alpha: Math.random() * 0.10 + 0.14
+    });
+}
+
+let bestTimes = (() => {
+    try {
+        const saved = JSON.parse(localStorage.getItem('blockz_v40_records') || 'null');
+        const records = Array.isArray(saved) ? saved.slice(0, 40) : [];
+        while (records.length < 40) records.push(null);
+        return records;
+    } catch (_) { return Array(40).fill(null); }
+})();
+const levels = [];
+
+function initLevelMatrices() {
+    levels.length = 0;
+
+    // Level 1
+    levels.push({
+        width: 3500, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:220, y:410, w:50, h:20}, {x:360, y:370, w:45, h:20}, {x:490, y:340, w:50, h:20}, {x:640, y:390, w:55, h:20}, {x:780, y:430, w:50, h:20},
+            {x:920, y:390, w:45, h:20}, {x:1070, y:350, w:50, h:20}, {x:1210, y:310, w:45, h:20}, {x:1360, y:360, w:50, h:20}, {x:1510, y:400, w:55, h:20}, {x:1660, y:430, w:50, h:20},
+            {x:1810, y:390, w:45, h:20}, {x:1960, y:350, w:50, h:20}, {x:2110, y:310, w:45, h:20}, {x:2260, y:360, w:50, h:20}, {x:2410, y:400, w:55, h:20}, {x:2560, y:430, w:50, h:20},
+            {x:2710, y:390, w:45, h:20}, {x:2860, y:350, w:50, h:20}, {x:3010, y:310, w:45, h:20}, {x:3160, y:370, w:50, h:20}, {x:3300, y:450, w:200, h:50}
+        ],
+        exit: { x: 3420, y: 370, w: 40, h: 80 }
+    });
+
+    // Level 2
+    levels.push({
+        width: 4000, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:180, y:400, w:40, h:20}, {x:310, y:350, w:40, h:20}, {x:450, y:310, w:40, h:20}, {x:580, y:270, w:40, h:20}, {x:720, y:330, w:40, h:20},
+            {x:860, y:380, w:40, h:20}, {x:1000, y:420, w:40, h:20}, {x:1150, y:370, w:40, h:20}, {x:1300, y:320, w:40, h:20}, {x:1440, y:270, w:40, h:20}, {x:1580, y:330, w:40, h:20},
+            {x:1720, y:390, w:40, h:20}, {x:1860, y:430, w:40, h:20}, {x:2000, y:380, w:40, h:20}, {x:2150, y:330, w:40, h:20}, {x:2300, y:280, w:40, h:20}, {x:2450, y:340, w:40, h:20},
+            {x:2600, y:400, w:40, h:20}, {x:2750, y:440, w:40, h:20}, {x:2900, y:390, w:40, h:20}, {x:3050, y:340, w:40, h:20}, {x:3200, y:290, w:40, h:20}, {x:3350, y:350, w:40, h:20},
+            {x:3500, y:410, w:40, h:20}, {x:3640, y:440, w:40, h:20}, {x:3780, y:450, w:220, h:50}
+        ],
+        exit: { x: 3900, y: 370, w: 40, h: 80 }
+    });
+
+    // Level 3
+    levels.push({
+        width: 4500, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:170, y:410, w:35, h:20}, {x:290, y:360, w:35, h:20}, {x:410, y:310, w:35, h:20}, {x:540, y:260, w:35, h:20}, {x:680, y:210, w:35, h:20},
+            {x:820, y:260, w:35, h:20}, {x:960, y:310, w:35, h:20}, {x:1100, y:360, w:35, h:20}, {x:1240, y:410, w:35, h:20}, {x:1390, y:450, w:35, h:20}, {x:1540, y:410, w:35, h:20},
+            {x:1690, y:360, w:35, h:20}, {x:1840, y:310, w:35, h:20}, {x:1990, y:260, w:35, h:20}, {x:2140, y:210, w:35, h:20}, {x:2290, y:260, w:35, h:20}, {x:2440, y:310, w:35, h:20},
+            {x:2590, y:360, w:35, h:20}, {x:2740, y:410, w:35, h:20}, {x:2890, y:450, w:35, h:20}, {x:3040, y:410, w:35, h:20}, {x:3190, y:360, w:35, h:20}, {x:3340, y:310, w:35, h:20},
+            {x:3490, y:260, w:35, h:20}, {x:3640, y:210, w:35, h:20}, {x:3790, y:260, w:35, h:20}, {x:3940, y:310, w:35, h:20}, {x:4090, y:360, w:35, h:20}, {x:4240, y:410, w:35, h:20},
+            {x:4380, y:450, w:120, h:50}
+        ],
+        exit: { x: 4440, y: 370, w: 40, h: 80 }
+    });
+
+    // Level 4
+    levels.push({
+        width: 5000, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:160, y:390, w:30, h:20}, {x:280, y:330, w:30, h:20}, {x:400, y:270, w:30, h:20}, {x:520, y:210, w:30, h:20}, {x:640, y:150, w:30, h:20},
+            {x:760, y:210, w:30, h:20}, {x:880, y:270, w:30, h:20}, {x:1000, y:330, w:30, h:20}, {x:1120, y:390, w:30, h:20}, {x:1250, y:440, w:30, h:20}, {x:1380, y:390, w:30, h:20},
+            {x:1510, y:330, w:30, h:20}, {x:1640, y:270, w:30, h:20}, {x:1760, y:210, w:30, h:20}, {x:1880, y:150, w:30, h:20}, {x:2000, y:210, w:30, h:20}, {x:2120, y:270, w:30, h:20},
+            {x:2240, y:230, w:20, h:20}, {x:2360, y:390, w:30, h:20}, {x:2490, y:440, w:30, h:20}, {x:2620, y:390, w:30, h:20}, {x:2750, y:330, w:30, h:20}, {x:2880, y:270, w:30, h:20},
+            {x:3000, y:210, w:30, h:20}, {x:3120, y:150, w:30, h:20}, {x:3240, y:210, w:30, h:20}, {x:3360, y:270, w:30, h:20}, {x:3480, y:330, w:30, h:20}, {x:3600, y:390, w:30, h:20},
+            {x:3730, y:440, w:30, h:20}, {x:3860, y:390, w:30, h:20}, {x:3990, y:330, w:30, h:20}, {x:4120, y:270, w:30, h:20}, {x:4240, y:210, w:30, h:20}, {x:4360, y:150, w:30, h:20},
+            {x:4480, y:210, w:30, h:20}, {x:4600, y:270, w:30, h:20}, {x:4720, y:350, w:30, h:20}, {x:4860, y:430, w:140, h:70}
+        ],
+        exit: { x: 4920, y: 350, w: 40, h: 80 }
+    });
+
+    // Level 5
+    levels.push({
+        width: 5500, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:140, y:400, w:25, h:150}, {x:260, y:340, w:25, h:220}, {x:380, y:280, w:25, h:280}, {x:510, y:340, w:25, h:40}, {x:640, y:410, w:25, h:120},
+            {x:770, y:340, w:25, h:220}, {x:900, y:280, w:25, h:40}, {x:1030, y:360, w:25, h:40}, {x:1160, y:320, w:25, h:40}, {x:1290, y:260, w:25, h:300}, {x:1420, y:340, w:25, h:40},
+            {x:1550, y:410, w:100, h:100}, {x:1680, y:340, w:25, h:40}, {x:1810, y:280, w:25, h:40}, {x:1940, y:410, w:25, h:80}, {x:2070, y:350, w:25, h:40}, {x:2200, y:290, w:25, h:150},
+            {x:2330, y:340, w:25, h:220}, {x:2460, y:400, w:25, h:40}, {x:2590, y:340, w:25, h:120}, {x:2720, y:280, w:25, h:220}, {x:2850, y:340, w:25, h:40}, {x:2980, y:410, w:25, h:40},
+            {x:3110, y:350, w:25, h:40}, {x:3240, y:290, w:25, h:300}, {x:3370, y:340, w:25, h:40}, {x:3500, y:410, w:25, h:100}, {x:3630, y:340, w:25, h:40}, {x:3760, y:280, w:25, h:40},
+            {x:3890, y:410, w:25, h:80}, {x:4020, y:350, w:25, h:40}, {x:4150, y:290, w:25, h:150}, {x:4280, y:340, w:25, h:220}, {x:4410, y:400, w:25, h:40}, {x:4540, y:340, w:25, h:120},
+            {x:4670, y:280, w:25, h:220}, {x:4800, y:340, w:25, h:40}, {x:4930, y:410, w:25, h:40}, {x:5060, y:350, w:25, h:40}, {x:5190, y:290, w:25, h:300}, {x:5340, y:440, w:160, h:70}
+        ],
+        exit: { x: 5420, y: 360, w: 40, h: 80 }
+    });
+
+    // Level 6
+    levels.push({
+        width: 6500, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:150, y:390, w:24, h:30}, {x:280, y:330, w:24, h:30}, {x:410, y:270, w:24, h:30}, {x:540, y:340, w:24, h:40}, {x:680, y:410, w:24, h:40},
+            {x:820, y:350, w:24, h:40}, {x:960, y:290, w:24, h:40}, {x:1100, y:360, w:24, h:40}, {x:1240, y:310, w:24, h:260}, {x:1380, y:400, w:24, h:40}, {x:1520, y:350, w:24, h:40},
+            {x:1660, y:290, w:24, h:30}, {x:1800, y:340, w:24, h:30}, {x:1940, y:410, w:24, h:30}, {x:2080, y:360, w:24, h:40}, {x:2220, y:440, w:24, h:80}, {x:2360, y:380, w:24, h:30},
+            {x:2500, y:320, w:24, h:30}, {x:2640, y:260, w:24, h:30}, {x:2780, y:330, w:24, h:40}, {x:2920, y:400, w:24, h:40}, {x:3060, y:340, w:24, h:40}, {x:3200, y:280, w:24, h:40},
+            {x:3340, y:350, w:24, h:40}, {x:3480, y:300, w:24, h:260}, {x:3620, y:390, w:24, h:40}, {x:3760, y:340, w:24, h:40}, {x:3900, y:280, w:24, h:30}, {x:4040, y:330, w:24, h:30},
+            {x:4180, y:400, w:24, h:30}, {x:4320, y:350, w:24, h:40}, {x:4460, y:430, w:24, h:80}, {x:4600, y:370, w:24, h:30}, {x:4740, y:310, w:24, h:30}, {x:4880, y:250, w:24, h:30},
+            {x:5020, y:320, w:24, h:40}, {x:5160, y:390, w:24, h:40}, {x:5300, y:330, w:24, h:40}, {x:5440, y:270, w:24, h:40}, {x:5580, y:340, w:24, h:40}, {x:5720, y:290, w:24, h:260},
+            {x:5860, y:380, w:24, h:40}, {x:6000, y:330, w:24, h:40}, {x:6140, y:270, w:24, h:30}, {x:6280, y:320, w:24, h:30}, {x:6400, y:440, w:100, h:70}
+        ],
+        exit: { x: 6440, y: 360, w: 40, h: 80 }
+    });
+
+    // Level 7
+    levels.push({
+        width: 7000, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:130, y:400, w:20, h:20}, {x:250, y:350, w:20, h:20}, {x:370, y:300, w:20, h:20}, {x:490, y:250, w:20, h:20}, {x:610, y:200, w:20, h:20},
+            {x:730, y:250, w:20, h:20}, {x:850, y:300, w:20, h:20}, {x:970, y:350, w:20, h:20}, {x:1090, y:400, w:20, h:20}, {x:1210, y:440, w:20, h:20}, {x:1330, y:400, w:20, h:20},
+            {x:1450, y:350, w:20, h:20}, {x:1570, y:300, w:20, h:20}, {x:1690, y:250, w:20, h:20}, {x:1810, y:200, w:20, h:20}, {x:1930, y:250, w:20, h:20}, {x:2050, y:300, w:20, h:20},
+            {x:2170, y:350, w:20, h:20}, {x:2290, y:400, w:20, h:20}, {x:2410, y:440, w:20, h:20}, {x:2530, y:400, w:20, h:20}, {x:2650, y:350, w:20, h:20}, {x:2770, y:300, w:20, h:20},
+            {x:2890, y:250, w:20, h:20}, {x:3010, y:200, w:20, h:20}, {x:3130, y:250, w:20, h:20}, {x:3250, y:300, w:20, h:20}, {x:3370, y:350, w:20, h:20}, {x:3490, y:400, w:20, h:20},
+            {x:3610, y:440, w:20, h:20}, {x:3730, y:400, w:20, h:20}, {x:3850, y:350, w:20, h:20}, {x:3970, y:300, w:20, h:20}, {x:4090, y:250, w:20, h:20}, {x:4210, y:200, w:20, h:20},
+            {x:4330, y:250, w:20, h:20}, {x:4450, y:300, w:20, h:20}, {x:4570, y:350, w:20, h:20}, {x:4690, y:400, w:20, h:20}, {x:4810, y:440, w:20, h:20}, {x:4930, y:400, w:20, h:20},
+            {x:5050, y:350, w:20, h:20}, {x:5170, y:300, w:20, h:20}, {x:5290, y:250, w:20, h:20}, {x:5410, y:200, w:20, h:20}, {x:5530, y:250, w:20, h:20}, {x:5650, y:300, w:20, h:20},
+            {x:5770, y:350, w:20, h:20}, {x:5890, y:400, w:20, h:20}, {x:6010, y:440, w:20, h:20}, {x:6130, y:400, w:20, h:20}, {x:6250, y:350, w:20, h:20}, {x:6370, y:300, w:20, h:20},
+            {x:6490, y:250, w:20, h:20}, {x:6610, y:200, w:20, h:20}, {x:6730, y:250, w:20, h:20}, {x:6880, y:430, w:120, h:80}
+        ],
+        exit: { x: 6930, y: 350, w: 40, h: 80 }
+    });
+
+    // Level 8
+    levels.push({
+        width: 7500, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:150, y:390, w:16, h:40}, {x:300, y:340, w:16, h:40}, {x:450, y:290, w:16, h:40}, {x:600, y:240, w:16, h:40}, {x:750, y:190, w:16, h:40},
+            {x:900, y:240, w:16, h:40}, {x:1050, y:290, w:16, h:40}, {x:1200, y:340, w:16, h:40}, {x:1350, y:390, w:16, h:40}, {x:1500, y:440, w:16, h:40}, {x:1650, y:390, w:16, h:40},
+            {x:1800, y:340, w:16, h:40}, {x:1950, y:290, w:16, h:40}, {x:2100, y:240, w:16, h:40}, {x:2250, y:190, w:16, h:40}, {x:2400, y:240, w:16, h:40}, {x:2550, y:290, w:16, h:40},
+            {x:2700, y:340, w:16, h:40}, {x:2850, y:390, w:16, h:40}, {x:3000, y:440, w:16, h:40}, {x:3150, y:390, w:16, h:40}, {x:3300, y:340, w:16, h:40}, {x:3450, y:290, w:16, h:40},
+            {x:3600, y:240, w:16, h:40}, {x:3750, y:190, w:16, h:40}, {x:3900, y:240, w:16, h:40}, {x:4050, y:290, w:16, h:40}, {x:4200, y:340, w:16, h:40}, {x:4350, y:390, w:16, h:40},
+            {x:4500, y:440, w:16, h:40}, {x:4650, y:390, w:16, h:40}, {x:4800, y:340, w:16, h:40}, {x:4950, y:290, w:16, h:40}, {x:5100, y:240, w:16, h:40}, {x:5250, y:190, w:16, h:40},
+            {x:5400, y:240, w:16, h:40}, {x:5550, y:290, w:16, h:40}, {x:5700, y:340, w:16, h:40}, {x:5850, y:390, w:16, h:40}, {x:6000, y:440, w:16, h:40}, {x:6150, y:390, w:16, h:40},
+            {x:6300, y:340, w:16, h:40}, {x:6450, y:290, w:16, h:40}, {x:6600, y:240, w:16, h:40}, {x:6750, y:190, w:16, h:40}, {x:6900, y:240, w:16, h:40}, {x:7050, y:290, w:16, h:40},
+            {x:7200, y:340, w:16, h:40}, {x:7380, y:430, w:100, h:80}
+        ],
+        exit: { x: 7420, y: 350, w: 40, h: 80 }
+    });
+
+    // Level 9
+    levels.push({
+        width: 8200, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:140, y:390, w:15, h:40}, {x:280, y:340, w:15, h:40}, {x:420, y:290, w:15, h:40}, {x:560, y:240, w:15, h:40}, {x:700, y:190, w:15, h:40},
+            {x:840, y:140, w:15, h:40}, {x:980, y:190, w:15, h:40}, {x:1120, y:240, w:15, h:40}, {x:1260, y:290, w:15, h:40}, {x:1400, y:340, w:15, h:40}, {x:1540, y:390, w:15, h:40},
+            {x:1680, y:440, w:15, h:40}, {x:1820, y:390, w:15, h:40}, {x:1960, y:340, w:15, h:40}, {x:2100, y:290, w:15, h:40}, {x:2240, y:240, w:15, h:40}, {x:2380, y:190, w:15, h:40},
+            {x:2520, y:140, w:15, h:40}, {x:2660, y:190, w:15, h:40}, {x:2800, y:240, w:15, h:40}, {x:2940, y:290, w:15, h:40}, {x:3080, y:340, w:15, h:40}, {x:3220, y:390, w:15, h:40},
+            {x:3360, y:440, w:15, h:40}, {x:3500, y:390, w:15, h:40}, {x:3640, y:340, w:15, h:40}, {x:3780, y:290, w:15, h:40}, {x:3920, y:240, w:15, h:40}, {x:4060, y:190, w:15, h:40},
+            {x:4200, y:140, w:15, h:40}, {x:4340, y:190, w:15, h:40}, {x:4480, y:240, w:15, h:40}, {x:4620, y:290, w:15, h:40}, {x:4760, y:340, w:15, h:40}, {x:4900, y:390, w:15, h:40},
+            {x:5040, y:440, w:15, h:40}, {x:5180, y:390, w:15, h:40}, {x:5320, y:340, w:15, h:40}, {x:5460, y:290, w:15, h:40}, {x:5600, y:240, w:15, h:40}, {x:5740, y:190, w:15, h:40},
+            {x:5880, y:140, w:15, h:40}, {x:6020, y:190, w:15, h:40}, {x:6160, y:240, w:15, h:40}, {x:6300, y:290, w:15, h:40}, {x:6440, y:340, w:15, h:40}, {x:6580, y:390, w:15, h:40},
+            {x:6720, y:440, w:15, h:40}, {x:6860, y:390, w:15, h:40}, {x:7000, y:340, w:15, h:40}, {x:7140, y:290, w:15, h:40}, {x:7280, y:240, w:15, h:40}, {x:7420, y:190, w:15, h:40},
+            {x:7560, y:140, w:15, h:40}, {x:7700, y:190, w:15, h:40}, {x:7840, y:240, w:15, h:40}, {x:7980, y:310, w:15, h:40}, {x:8100, y:420, w:90, h:80}
+        ],
+        exit: { x: 8130, y: 340, w: 40, h: 80 }
+    });
+
+    // Level 10
+    levels.push({
+        width: 9500, spawnX: 40, spawnY: 400, dangerZone: 510,
+        platforms: [
+            {x:0, y:450, w:120, h:50}, {x:120, y:400, w:12, h:20}, {x:240, y:350, w:12, h:20}, {x:360, y:300, w:12, h:20}, {x:480, y:250, w:12, h:20}, {x:600, y:200, w:12, h:20},
+            {x:720, y:150, w:12, h:20}, {x:840, y:200, w:12, h:20}, {x:960, y:250, w:12, h:20}, {x:1080, y:300, w:12, h:20}, {x:1200, y:350, w:12, h:20}, {x:1320, y:400, w:12, h:20},
+            {x:1440, y:450, w:12, h:20}, {x:1560, y:400, w:12, h:20}, {x:1680, y:350, w:12, h:20}, {x:1800, y:300, w:12, h:20}, {x:1920, y:250, w:12, h:20}, {x:2040, y:200, w:12, h:20},
+            {x:2160, y:150, w:12, h:20}, {x:2280, y:200, w:12, h:20}, {x:2400, y:250, w:12, h:20}, {x:2520, y:300, w:12, h:20}, {x:2640, y:350, w:12, h:20}, {x:2760, y:400, w:12, h:20},
+            {x:2880, y:450, w:12, h:20}, {x:3000, y:400, w:12, h:20}, {x:3120, y:350, w:12, h:20}, {x:3240, y:300, w:12, h:20}, {x:3360, y:250, w:12, h:20}, {x:3480, y:200, w:12, h:20},
+            {x:3600, y:150, w:12, h:20}, {x:3720, y:200, w:12, h:20}, {x:3840, y:250, w:12, h:20}, {x:3960, y:300, w:12, h:20}, {x:4080, y:350, w:12, h:20}, {x:4200, y:400, w:12, h:20},
+            {x:4320, y:450, w:12, h:20}, {x:4440, y:400, w:12, h:20}, {x:4560, y:350, w:12, h:20}, {x:4680, y:300, w:12, h:20}, {x:4800, y:250, w:12, h:20}, {x:4920, y:200, w:12, h:20},
+            {x:5040, y:150, w:12, h:20}, {x:5160, y:200, w:12, h:20}, {x:5280, y:250, w:12, h:20}, {x:5400, y:300, w:12, h:20}, {x:5520, y:350, w:12, h:20}, {x:5640, y:400, w:12, h:20},
+            {x:5760, y:450, w:12, h:20}, {x:5880, y:400, w:12, h:20}, {x:6000, y:350, w:12, h:20}, {x:6120, y:300, w:12, h:20}, {x:6240, y:250, w:12, h:20}, {x:6360, y:200, w:12, h:20},
+            {x:6480, y:150, w:12, h:20}, {x:6600, y:200, w:12, h:20}, {x:6720, y:250, w:12, h:20}, {x:6840, y:300, w:12, h:20}, {x:6960, y:350, w:12, h:20}, {x:7080, y:400, w:12, h:20},
+            {x:7200, y:450, w:12, h:20}, {x:7320, y:400, w:12, h:20}, {x:7440, y:350, w:12, h:20}, {x:7560, y:300, w:12, h:20}, {x:7680, y:250, w:12, h:20}, {x:7800, y:200, w:12, h:20},
+            {x:7920, y:150, w:12, h:20}, {x:8040, y:200, w:12, h:20}, {x:8160, y:250, w:12, h:20}, {x:8280, y:300, w:12, h:20}, {x:8400, y:350, w:12, h:20}, {x:8520, y:400, w:12, h:20},
+            {x:8640, y:450, w:12, h:20}, {x:8760, y:400, w:12, h:20}, {x:8880, y:350, w:12, h:20}, {x:9000, y:300, w:12, h:20}, {x:9120, y:250, w:12, h:20}, {x:9240, y:200, w:12, h:20},
+            {x:9380, y:430, w:80, h:80}
+        ],
+        exit: { x: 9400, y: 340, w: 40, h: 80 }
+    });
+
+    // Levels 11–40: thirty additional courses with varied platform rhythms.
+    // The gaps and height changes stay within the existing jump physics.
+    const levelPatterns = [
+        [0, -38, -78, -118, -78, -38, 2, 42, 2, -38, -78, -118],
+        [0, 42, 2, -38, -78, -118, -78, -38, 2, 42, 82, 42],
+        [0, -45, -90, -45, 0, 45, 90, 45, 0, -45, -90, -45],
+        [0, 35, 70, 35, 0, -35, -70, -105, -70, -35, 0, 35],
+        [0, -50, -100, -50, 0, 50, 100, 50, 0, -50, -100, -50],
+        [0, 45, 90, 45, 0, -45, -90, -45, 0, 45, 90, 45],
+        [0, -25, -75, -115, -65, 15, 85, 35, -15, -95, -55, 25],
+        [0, 70, 25, -45, -105, -35, 55, 100, 30, -60, -110, -40],
+        [0, -85, -35, 45, 95, 35, -55, -105, -45, 40, 90, 20],
+        [0, 30, -35, -95, -45, 45, 105, 55, -25, -85, -15, 65],
+        [0, -60, 20, 90, 40, -40, -100, -20, 70, 110, 30, -50],
+        [0, 95, 45, -25, -80, -10, 75, 25, -55, -110, -35, 55]
+    ];
+    for (let n = 0; n < 30; n++) {
+        const levelNumber = n + 11;
+        const pattern = levelPatterns[n % levelPatterns.length];
+        const phase = (n * 3) % pattern.length;
+        const step = 122 + (n % 6) * 5;
+        const platformWidth = Math.max(28, 48 - Math.floor(n / 5) - (n % 3) * 2);
+        const count = 25 + (n % 6) * 3;
+        const platforms = [{ x: 0, y: 450, w: 120, h: 50 }];
+        for (let i = 0; i < count; i++) {
+            const wave = pattern[(i + phase) % pattern.length] - pattern[phase];
+            const y = Math.max(190, Math.min(430, 350 + wave));
+            const x = 150 + i * step;
+            const width = platformWidth + ((i + n) % 4) * 3;
+            const height = 20 + ((i + n) % 3) * 5;
+            platforms.push({ x, y, w: width, h: height });
+        }
+        const finishX = 150 + count * step + 35;
+        platforms.push({ x: finishX, y: 430, w: 180, h: 70 });
+        levels.push({
+            width: finishX + 220,
+            spawnX: 40,
+            spawnY: 400,
+            dangerZone: 510,
+            platforms,
+            exit: { x: finishX + 65, y: 350, w: 40, h: 80 }
+        });
+    }
+
+    // MovPlat(EX) test course: levels 30-40 each get three distinct moving platforms.
+    // Movement metadata is dormant until the setting is enabled.
+    const motionStyles = [
+        { axis: "x", range: 58, speed: 0.00125 },
+        { axis: "y", range: 42, speed: 0.00105 },
+        { axis: "diag", range: 34, speed: 0.0009 }
+    ];
+    for (let levelIndex = 29; levelIndex < 40; levelIndex++) {
+        const level = levels[levelIndex];
+        const chosen = [4, 12, 20];
+        chosen.forEach((platformIndex, motionIndex) => {
+            const platform = level.platforms[platformIndex];
+            if (!platform) return;
+            const style = motionStyles[(motionIndex + (levelIndex - 29)) % motionStyles.length];
+            platform.w = Math.max(34, platform.w + (motionIndex === 1 ? 8 : motionIndex === 2 ? -3 : 0));
+            platform.h = motionIndex === 0 ? 18 : motionIndex === 1 ? 22 : 20;
+            platform.movingTestPlatform = true;
+            platform.motion = {
+                axis: style.axis,
+                range: style.range + ((levelIndex + motionIndex) % 3) * 7,
+                speed: style.speed * (1 + ((levelIndex + motionIndex) % 4) * 0.12),
+                phase: (levelIndex * 0.71) + motionIndex * 1.9,
+                baseX: platform.x,
+                baseY: platform.y,
+                lastX: platform.x,
+                lastY: platform.y
+            };
+        });
+    }
+    // Add one moving hazard per level; leave the starting area and exit clear.
+    levels.forEach((level, index) => {
+        const hx = Math.min(level.width - 260, Math.max(260, Math.floor(level.width * .52)));
+        level.hazards = [{ baseX:hx, x:hx, y:278+(index%3)*22, w:24, h:24, range:48+(index%4)*8, speed:.0012+(index%3)*.00018, phase:index*.8 }];
+        level.platforms.forEach((platform, pIndex) => {
+            if (pIndex > 0 && pIndex % 3 === 1) { platform.fadeDelay=1.6; platform.fadeElapsed=0; platform.fadedOut=false; }
+        });
+    });
+
+}
+
+function toggleFullscreen() {
+    let container = document.getElementById("game-container");
+    if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(err => {
+            console.log(`Fullscreen error execution: ${err.message}`);
+        });
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+function drawExtraCubeShape(ctx, shape, w, h, color, lookRight) {
+    const X = n => n * w / 2;
+    const Y = n => -h / 2 + n * h / 2;
+    const poly = pts => {
+        ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])));
+        ctx.closePath(); ctx.fill();
+    };
+    const ellipse = (x, y, rx, ry) => { ctx.beginPath(); ctx.ellipse(X(x), Y(y), rx*w/2, ry*h/2, 0, 0, Math.PI*2); ctx.fill(); };
+    const eye = (x, y, r=0.10) => { ctx.fillStyle = '#172033'; ctx.beginPath(); ctx.arc(X(x), Y(y), Math.max(1.5, r*w/2), 0, Math.PI*2); ctx.fill(); };
+    const accent = 'rgba(255,255,255,0.72)';
+    ctx.fillStyle = color;
+    switch (shape) {
+        case 'Spike': {
+            const pts=[]; for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5, r=i%2?0.62:1; pts.push([Math.cos(a)*r,Math.sin(a)*r]);} poly(pts); eye(lookRight?0.22:-0.22,0.02,0.08); break;
+        }
+        case 'UFO':
+            ellipse(0,0.12,1,0.42); ctx.fillStyle=accent; ellipse(0,-0.28,0.48,0.42); ctx.fillStyle=color;
+            for(let i=-1;i<=1;i++) ellipse(i*0.52,0.18,0.10,0.10); break;
+        case 'Rocket':
+            poly([[-0.48,0.45],[-0.48,-0.18],[0,-1],[0.48,-0.18],[0.48,0.45]]);
+            poly([[-0.42,0.18],[-1,0.72],[-0.38,0.55]]); poly([[0.42,0.18],[1,0.72],[0.38,0.55]]);
+            ctx.fillStyle=accent; ellipse(0,-0.12,0.19,0.19); break;
+        case 'Crown':
+            poly([[-0.92,-0.28],[-0.72,0.72],[0,0.18],[0.72,0.72],[0.92,-0.28],[0.78,0.78],[-0.78,0.78]]);
+            ctx.fillStyle=accent; for(let x of [-0.72,0,0.72]) ellipse(x,-0.12,0.10,0.10); break;
+        case 'Shield':
+            poly([[0,-1],[0.88,-0.62],[0.72,0.35],[0,1],[-0.72,0.35],[-0.88,-0.62]]);
+            ctx.fillStyle=accent; poly([[0,-0.62],[0.55,-0.38],[0.45,0.25],[0,0.68],[-0.45,0.25],[-0.55,-0.38]]); break;
+        case 'Lightning':
+            poly([[0.12,-1],[0.78,-1],[0.18,-0.12],[0.62,-0.12],[-0.35,1],[-0.12,0.18],[-0.62,0.18]]); break;
+        case 'Gear': {
+            const pts=[]; for(let i=0;i<24;i++){const a=-Math.PI/2+i*Math.PI/12,r=i%2?0.76:1;pts.push([Math.cos(a)*r,Math.sin(a)*r]);} poly(pts);
+            ctx.fillStyle='#172033'; ellipse(0,0,0.30,0.30); ctx.fillStyle=color; break;
+        }
+        case 'Flame':
+            ctx.beginPath();ctx.moveTo(0,Y(1));ctx.bezierCurveTo(X(-0.9),Y(0.45),X(-0.48),Y(-0.18),X(-0.18),Y(-0.55));ctx.bezierCurveTo(X(-0.1),Y(-0.1),X(0.28),Y(-0.35),X(0.28),Y(-0.72));ctx.bezierCurveTo(X(0.95),Y(-0.12),X(0.78),Y(0.62),X(0),Y(1));ctx.fill();
+            ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(0,Y(0.72));ctx.quadraticCurveTo(X(-0.38),Y(0.2),X(0.12),Y(-0.12));ctx.quadraticCurveTo(X(0.52),Y(0.35),0,Y(0.72));ctx.fill();break;
+        case 'Leaf':
+            ctx.beginPath();ctx.moveTo(X(-0.88),Y(0.68));ctx.quadraticCurveTo(X(-0.98),Y(-0.92),X(0.92),Y(-0.72));ctx.quadraticCurveTo(X(0.98),Y(0.9),X(-0.88),Y(0.68));ctx.fill();
+            ctx.strokeStyle=accent;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(-0.78),Y(0.58));ctx.quadraticCurveTo(0,Y(0.05),X(0.78),Y(-0.62));ctx.stroke();break;
+        case 'Gem':
+            poly([[0,-1],[0.82,-0.42],[0.62,0.72],[0,1],[-0.62,0.72],[-0.82,-0.42]]);
+            ctx.fillStyle=accent;poly([[0,-0.72],[0.52,-0.32],[0,0.62],[-0.52,-0.32]]);break;
+        case 'Orb':
+            ellipse(0,0,0.88,0.88);ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,0.58*w/2,0.58*h/2,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle=accent;ellipse(-0.28,-0.3,0.13,0.13);break;
+        case 'Portal':
+            ellipse(0,0,0.9,1);ctx.fillStyle='#172033';ellipse(0,0,0.56,0.72);ctx.strokeStyle=accent;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,0.72*w/2,0.84*h/2,0,0,Math.PI*2);ctx.stroke();break;
+        case 'Robot':
+            ctx.fillRect(X(-0.78),Y(-0.62),w*0.78,h*0.78);ctx.fillRect(X(-0.28),Y(-1),w*0.56,h*0.2);
+            ctx.fillRect(X(-0.12),Y(-1.35),w*0.24,h*0.35);ctx.fillStyle=accent;ctx.fillRect(X(-0.48),Y(-0.28),w*0.22,h*0.22);ctx.fillRect(X(0.18),Y(-0.28),w*0.22,h*0.22);break;
+        case 'Alien':
+            ellipse(0,-0.02,0.78,0.98);ctx.fillStyle='#172033';ellipse(-0.30,0.02,0.17,0.30);ellipse(0.30,0.02,0.17,0.30);ctx.fillStyle=accent;ellipse(-0.35,-0.12,0.06,0.09);ellipse(0.25,-0.12,0.06,0.09);break;
+        case 'Mushroom':
+            ctx.fillRect(X(-0.42),Y(-0.08),w*0.84,h*0.72);ctx.beginPath();ctx.moveTo(X(-1),Y(-0.12));ctx.quadraticCurveTo(0,Y(-1.35),X(1),Y(-0.12));ctx.closePath();ctx.fill();ctx.fillStyle=accent;ellipse(-0.42,-0.48,0.12,0.16);ellipse(0.38,-0.55,0.12,0.16);break;
+        case 'Heart':
+            ctx.beginPath();ctx.moveTo(0,Y(0.9));ctx.bezierCurveTo(X(-1.35),Y(0.08),X(-0.72),Y(-1.15),0,Y(-0.52));ctx.bezierCurveTo(X(0.72),Y(-1.15),X(1.35),Y(0.08),0,Y(0.9));ctx.fill();break;
+        case 'Moon':
+            ellipse(0,0,0.88,0.92);ctx.fillStyle='#172033';ellipse(0.40,-0.25,0.70,0.78);break;
+        case 'Sun':
+            for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.save();ctx.translate(X(Math.cos(a)*0.72),Y(Math.sin(a)*0.72));ctx.rotate(a);ctx.fillRect(-w*0.07,-h*0.07,w*0.14,h*0.14);ctx.restore();}
+            ellipse(0,0,0.55,0.55);ctx.fillStyle=accent;ellipse(-0.18,-0.2,0.12,0.12);break;
+        case 'Comet':
+            poly([[-1,0.05],[-0.12,-0.38],[-0.34,-0.88],[0.22,-0.42],[0.82,-0.58],[0.48,0.02],[0.95,0.48],[0.18,0.38],[-0.3,0.88]]);
+            ctx.fillStyle=accent;ellipse(0.1,-0.12,0.18,0.18);break;
+        case 'Glider':
+            poly([[-1,0.35],[-0.18,-0.18],[0,-0.92],[0.18,-0.18],[1,0.35],[0.28,0.18],[0,0.62],[-0.28,0.18]]);
+            ctx.fillStyle=accent;poly([[-0.12,-0.12],[0,-0.68],[0.12,-0.12],[0,0.18]]);break;
+
+        case 'Arrow': poly([[-1,-.35],[0,-1],[1,-.35],[.38,-.35],[.38,1],[-.38,1],[-.38,-.35]]); break;
+        case 'Bolt': poly([[-.12,-1],[.72,-1],[.18,-.12],[.68,-.12],[-.45,1],[-.16,.18],[-.72,.18]]); break;
+        case 'Prism': poly([[0,-1],[.88,-.3],[.55,.82],[-.55,.82],[-.88,-.3]]); break;
+        case 'Asterisk': { const p=[]; for(let i=0;i<12;i++){let a=-Math.PI/2+i*Math.PI/6,r=i%2?.28:1;p.push([Math.cos(a)*r,Math.sin(a)*r]);} poly(p); break; }
+        case 'Cross': poly([[-.3,-1],[.3,-1],[.3,-.3],[1,-.3],[1,.3],[.3,.3],[.3,1],[-.3,1],[-.3,.3],[-1,.3],[-1,-.3],[-.3,-.3]]); break;
+        case 'Crescent': ellipse(0,0,.92,.92); ctx.fillStyle='#172033'; ellipse(.4,-.22,.72,.78); break;
+        case 'Wave': poly([[-1,-.25],[-.35,-.9],[.25,-.2],[1,-.85],[.55,.9],[-.1,.2]]); break;
+        case 'Kite': poly([[0,-1],[.82,-.1],[0,1],[-.82,-.1]]); break;
+        case 'Shard': poly([[-.2,-1],[.72,-.45],[.4,.85],[-.55,1],[-.9,-.35]]); break;
+        case 'Flare': { const p=[]; for(let i=0;i<16;i++){let a=-Math.PI/2+i*Math.PI/8,r=i%2?.48:1;p.push([Math.cos(a)*r,Math.sin(a)*r]);} poly(p); break; }
+        case 'Spiral': ellipse(0,0,.95,.95); ctx.fillStyle='#172033'; ellipse(0,0,.58,.58); ctx.fillStyle=color; ellipse(.12,-.12,.28,.28); break;
+        case 'Pyramid': poly([[0,-1],[1,.8],[-1,.8]]); break;
+        case 'Cube Bot': poly([[-.82,-.82],[.82,-.82],[.82,.82],[-.82,.82]]); eye(-.28,-.08,.16); eye(.28,-.08,.16); break;
+        case 'Mask': poly([[-.85,-.7],[.85,-.7],[.7,.55],[0,1],[-.7,.55]]); eye(-.3,-.08,.16); eye(.3,-.08,.16); break;
+        case 'Skull': ellipse(0,-.18,.82,.72); ctx.fillStyle='#172033'; ellipse(-.3,-.18,.18,.2); ellipse(.3,-.18,.18,.2); break;
+        case 'Droid': poly([[-.75,-.85],[.75,-.85],[1,.55],[.55,.9],[-.55,.9],[-1,.55]]); break;
+        case 'Sonic': { const p=[]; for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,r=i%2?.72:1;p.push([Math.cos(a)*r,Math.sin(a)*r]);} poly(p); break; }
+        case 'Comet II': ellipse(.18,0,.62,.62); poly([[-1,-.5],[-.35,-.2],[-.8,.25],[-.1,.28],[-.55,.75],[.1,.55]]); break;
+        case 'Rune': poly([[0,-1],[.72,-.5],[.72,.5],[0,1],[-.72,.5],[-.72,-.5]]); break;
+        case 'Crystal': poly([[0,-1],[.55,-.55],[.85,.3],[0,1],[-.85,.3],[-.55,-.55]]); break;
+        case 'Eye': ellipse(0,0,1,.58); ctx.fillStyle='#172033'; ellipse(0,0,.32,.32); break;
+        case 'Jelly': { ctx.beginPath();ctx.moveTo(X(-.9),Y(.9));ctx.lineTo(X(-.9),Y(-.15));ctx.quadraticCurveTo(X(-.9),Y(-1),0,Y(-1));ctx.quadraticCurveTo(X(.9),Y(-1),X(.9),Y(-.15));ctx.lineTo(X(.9),Y(.9));ctx.quadraticCurveTo(0,Y(.55),X(-.9),Y(.9));ctx.fill();break; }
+        case 'Meteor': ellipse(0,0,.78,.78); ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-X(.5),Y(.55));ctx.lineTo(-X(1),Y(1));ctx.stroke();break;
+        case 'Vortex': { const p=[]; for(let i=0;i<18;i++){let a=-Math.PI/2+i*Math.PI/9,r=i%2?.62:1;p.push([Math.cos(a)*r,Math.sin(a)*r]);} poly(p); break; }
+        case 'Clover': ellipse(-.3,-.3,.42,.42);ellipse(.3,-.3,.42,.42);ellipse(-.3,.3,.42,.42);ellipse(.3,.3,.42,.42);break;
+        case 'Badge': poly([[0,-1],[.9,-.55],[.72,.55],[0,1],[-.72,.55],[-.9,-.55]]); break;
+        case 'Saw': { const p=[];for(let i=0;i<24;i++){let a=-Math.PI/2+i*Math.PI/12,r=i%2?.72:1;p.push([Math.cos(a)*r,Math.sin(a)*r]);}poly(p);break; }
+        case 'Beacon': poly([[-.72,1],[.72,1],[.5,-.55],[0,-1],[-.5,-.55]]); break;
+        case 'Wing': poly([[-1,-.2],[-.35,-.85],[0,-.2],[.35,-.85],[1,-.2],[.35,.8],[0,.35],[-.35,.8]]); break;
+        case 'Nova': { const p=[];for(let i=0;i<16;i++){let a=-Math.PI/2+i*Math.PI/8,r=i%2?.38:1;p.push([Math.cos(a)*r,Math.sin(a)*r]);}poly(p);break; }
+
+    }
+}
+
+function drawPlayerShape(targetCtx, shape, w, h, color, lookDirectionRight) {
+    if (shape === "Ky") {
+        // Keep Ky the standard cube size, with softly rounded cube edges.
+        targetCtx.save();
+        const kyRadius = Math.min(7, w * 0.16, h * 0.16);
+        targetCtx.beginPath();
+        targetCtx.roundRect(-w / 2, -h, w, h, kyRadius);
+        targetCtx.clip();
+        if (kyCharacterImage.complete && kyCharacterImage.naturalWidth > 0) {
+            targetCtx.drawImage(kyCharacterImage, -w / 2, -h, w, h);
+        } else {
+            targetCtx.fillStyle = color;
+            targetCtx.fillRect(-w / 2, -h, w, h);
+        }
+        targetCtx.restore();
+        return;
+    }
+    targetCtx.fillStyle = color;
+    if (shape === "Circle") {
+        targetCtx.beginPath(); targetCtx.arc(0, -h / 2, w / 2, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.fillStyle = "#1a1a2e"; let eyeX = lookDirectionRight ? 2 : -8; targetCtx.fillRect(eyeX, -h / 2 - 4, 6, 6);
+    } else if (shape === "Triangle") {
+        targetCtx.beginPath(); targetCtx.moveTo(0, -h); targetCtx.lineTo(-w / 2, 0); targetCtx.lineTo(w / 2, 0); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = "#1a1a2e"; let eyeX = lookDirectionRight ? 1 : -7; targetCtx.fillRect(eyeX, -h / 3 - 2, 6, 6);
+    } else if (shape === "Diamond") {
+        targetCtx.beginPath(); targetCtx.moveTo(0, -h); targetCtx.lineTo(-w / 2, -h / 2); targetCtx.lineTo(0, 0); targetCtx.lineTo(w / 2, -h / 2); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = "#1a1a2e"; let eyeX = lookDirectionRight ? 1 : -7; targetCtx.fillRect(eyeX, -h / 2 - 3, 6, 6);
+    } else if (shape === "Hexagon") {
+        targetCtx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            let angle = (Math.PI / 3) * i - Math.PI / 6;
+            targetCtx.lineTo(Math.cos(angle) * (w / 2), -h / 2 + Math.sin(angle) * (h / 2));
+        }
+        targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = "#1a1a2e"; let eyeX = lookDirectionRight ? 2 : -8; targetCtx.fillRect(eyeX, -h / 2 - 4, 6, 6);
+    } else if (shape === "Pentagon") {
+        targetCtx.beginPath();
+        for (let i = 0; i < 5; i++) {
+            let angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
+            targetCtx.lineTo(Math.cos(angle) * (w / 2), -h / 2 + Math.sin(angle) * (h / 2));
+        }
+        targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = "#1a1a2e"; let eyeX = lookDirectionRight ? 2 : -8; targetCtx.fillRect(eyeX, -h / 2 - 3, 6, 6);
+    } else if (shape === "Star") {
+        targetCtx.beginPath();
+        let cx = 0, cy = -h / 2, spikes = 5, outer = w / 2, inner = w / 4;
+        let rot = Math.PI / 2 * 3, step = Math.PI / spikes;
+        targetCtx.moveTo(cx, cy - outer);
+        for (let i = 0; i < spikes; i++) {
+            targetCtx.lineTo(cx + Math.cos(rot) * outer, cy + Math.sin(rot) * outer); rot += step;
+            targetCtx.lineTo(cx + Math.cos(rot) * inner, cy + Math.sin(rot) * inner); rot += step;
+        }
+        targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = "#1a1a2e"; let eyeX = lookDirectionRight ? 1 : -7; targetCtx.fillRect(eyeX, -h / 2 - 2, 6, 6);
+    } else if (shape === "Fish Cube") {
+        // --- REDESIGNED CUTE FISH CUBE ---
+        let legHeight = 4;
+        let bodyH = h - legHeight; // Main body raised slightly so legs flush to ground
+
+        // Main Body Box
+        targetCtx.fillStyle = color;
+        targetCtx.fillRect(-w / 2, -h, w, bodyH);
+
+        // Rounded Back Tail Fin
+        targetCtx.beginPath();
+        if (lookDirectionRight) {
+            targetCtx.moveTo(-w / 2, -h + 6);
+            targetCtx.quadraticCurveTo(-w / 2 - 8, -h - 2, -w / 2 - 7, -h + bodyH / 2);
+            targetCtx.quadraticCurveTo(-w / 2 - 8, -h + bodyH + 2, -w / 2, -h + bodyH - 6);
+        } else {
+            targetCtx.moveTo(w / 2, -h + 6);
+            targetCtx.quadraticCurveTo(w / 2 + 8, -h - 2, w / 2 + 7, -h + bodyH / 2);
+            targetCtx.quadraticCurveTo(w / 2 + 8, -h + bodyH + 2, w / 2, -h + bodyH - 6);
+        }
+        targetCtx.fill();
+
+        // Cute Feet / Little Legs (Flush with ground, no clipping!)
+        targetCtx.fillStyle = color;
+        targetCtx.fillRect(-w / 2 + 3, -legHeight, 3, legHeight);
+        targetCtx.fillRect(w / 2 - 6, -legHeight, 3, legHeight);
+
+        // Soft Decorative Fish Scales
+        targetCtx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        targetCtx.lineWidth = 1.2;
+        let scaleStartX = lookDirectionRight ? -w / 2 + 5 : w / 2 - 5;
+        let dirMult = lookDirectionRight ? 1 : -1;
+
+        targetCtx.beginPath();
+        targetCtx.arc(scaleStartX + dirMult * 4, -h + 8, 3, 0.2 * Math.PI, 0.8 * Math.PI);
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.arc(scaleStartX + dirMult * 4, -h + 14, 3, 0.2 * Math.PI, 0.8 * Math.PI);
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.arc(scaleStartX + dirMult * 10, -h + 11, 3, 0.2 * Math.PI, 0.8 * Math.PI);
+        targetCtx.stroke();
+
+        // Chibi Cute Eye (Big Round Eye with Shine Highlight)
+        let eyeCenterX = lookDirectionRight ? w / 2 - 7 : -w / 2 + 7;
+        let eyeCenterY = -h + 8;
+
+        targetCtx.fillStyle = "#1a1a2e";
+        targetCtx.beginPath();
+        targetCtx.arc(eyeCenterX, eyeCenterY, 3.5, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // White Pupil Shine
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.beginPath();
+        targetCtx.arc(eyeCenterX - 1, eyeCenterY - 1, 1.2, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Cute Little Smile Curve
+        targetCtx.strokeStyle = "#1a1a2e";
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        let mouthX = lookDirectionRight ? w / 2 - 4 : -w / 2 + 4;
+        targetCtx.arc(mouthX, eyeCenterY + 5, 2, 0, Math.PI);
+        targetCtx.stroke();
+
+    } else if (shape === "Kitty Cube") {
+        targetCtx.fillRect(-w / 2, -h, w, h);
+        targetCtx.fillStyle = "rgba(0, 0, 0, 0.14)";
+        targetCtx.fillRect(-1, -h, 2, h * 0.22);
+        targetCtx.fillRect(-4, -h, 2, h * 0.16);
+        targetCtx.fillRect(2, -h, 2, h * 0.16);
+        targetCtx.fillRect(-w / 2, -h * 0.65, 4, 2);
+        targetCtx.fillRect(-w / 2, -h * 0.52, 3, 2);
+        targetCtx.fillRect(w / 2 - 4, -h * 0.65, 4, 2);
+        targetCtx.fillRect(w / 2 - 3, -h * 0.52, 3, 2);
+
+        targetCtx.fillStyle = color;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-w / 2, -h); targetCtx.lineTo(-w / 2 + 1, -h - 6); targetCtx.lineTo(-w / 2 + 7, -h);
+        targetCtx.moveTo(w / 2, -h); targetCtx.lineTo(w / 2 - 1, -h - 6); targetCtx.lineTo(w / 2 - 7, -h);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, w * 0.42, Math.PI, 0);
+        targetCtx.fill();
+
+        targetCtx.beginPath();
+        targetCtx.arc(0, -h * 0.42, w * 0.24, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.fillStyle = "#1a1a2e";
+        targetCtx.beginPath();
+        targetCtx.arc(-w * 0.24, -h * 0.56, w * 0.1, 0, Math.PI * 2);
+        targetCtx.arc(w * 0.24, -h * 0.56, w * 0.1, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.strokeStyle = "#1a1a2e";
+        targetCtx.lineWidth = 1.5;
+        targetCtx.lineCap = "round";
+        targetCtx.beginPath();
+        targetCtx.arc(-1.2, -h * 0.42, 1.2, 0, Math.PI);
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.arc(1.2, -h * 0.42, 1.2, 0, Math.PI);
+        targetCtx.stroke();
+
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-w * 0.25, -h * 0.45); targetCtx.lineTo(-w * 0.25 - 6, -h * 0.48);
+        targetCtx.moveTo(-w * 0.25, -h * 0.38); targetCtx.lineTo(-w * 0.25 - 6, -h * 0.36);
+        targetCtx.moveTo(w * 0.25, -h * 0.45); targetCtx.lineTo(w * 0.25 + 6, -h * 0.48);
+        targetCtx.moveTo(w * 0.25, -h * 0.38); targetCtx.lineTo(w * 0.25 + 6, -h * 0.36);
+        targetCtx.stroke();
+    } else if (["Spike", "UFO", "Rocket", "Crown", "Shield", "Lightning", "Gear", "Flame", "Leaf", "Gem", "Orb", "Portal", "Robot", "Alien", "Mushroom", "Heart", "Moon", "Sun", "Comet", "Glider", "Arrow", "Bolt", "Prism", "Asterisk", "Cross", "Crescent", "Wave", "Kite", "Shard", "Flare", "Spiral", "Pyramid", "Cube Bot", "Mask", "Skull", "Droid", "Sonic", "Comet II", "Rune", "Crystal", "Eye", "Jelly", "Meteor", "Vortex", "Clover", "Badge", "Saw", "Beacon", "Wing", "Nova"].includes(shape)) {
+        drawExtraCubeShape(targetCtx, shape, w, h, color, lookDirectionRight);
+    } else {
+        targetCtx.fillRect(-w / 2, -h, w, h);
+        targetCtx.fillStyle = "rgba(255, 255, 255, 0.15)"; targetCtx.fillRect(-w / 2 + 4, -h + 4, w - 8, h - 8);
+        targetCtx.fillStyle = "#1a1a2e"; let eyeX = lookDirectionRight ? 3 : -11; targetCtx.fillRect(eyeX, -h + 6, 8, 8);
+    }
+}
+
+function updateLivePreview() {
+    pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+    let currentName = document.getElementById("usernameInput").value.trim() || "Player";
+    let currentColor = document.getElementById("colorInput").value;
+    let currentShape = document.getElementById("shapeSelect").value;
+    let currentTextColor = document.getElementById("textColorInput").value;
+
+    pCtx.textAlign = "left"; pCtx.font = "bold 11px 'Segoe UI'"; pCtx.fillStyle = currentTextColor;
+    pCtx.fillText(currentName, 10, 20);
+
+    pCtx.save(); pCtx.translate(46, pCanvas.height - 15);
+    drawPlayerShape(pCtx, currentShape, 26, 26, currentColor, true); pCtx.restore();
+}
+
+function openCustomizer() {
+    customPanel.style.display = "grid"; selectorPanel.style.display = "none"; pausePanel.style.display = "none"; settingsPanel.style.display = "none";
+    document.getElementById("usernameInput").value = player.username;
+    document.getElementById("colorInput").value = player.color;
+    document.getElementById("textColorInput").value = player.textColor || "#ffffff";
+    document.getElementById("shapeSelect").value = player.shape;
+    updateLivePreview();
+}
+
+function saveCustomizer() {
+    player.username = document.getElementById("usernameInput").value.trim() || "Player";
+    player.color = document.getElementById("colorInput").value;
+    player.textColor = document.getElementById("textColorInput").value;
+    player.shape = document.getElementById("shapeSelect").value;
+    customPanel.style.display = "none"; customBtn.blur();
+}
+
+function openSelector() {
+    selectorGrid.innerHTML = "";
+    customPanel.style.display = "none"; pausePanel.style.display = "none"; settingsPanel.style.display = "none";
+
+    levels.forEach((lvl, idx) => {
+        const node = document.createElement("button");
+        node.className = "selector-node";
+        if (bestTimes[idx]) node.classList.add("completed");
+
+        const label = document.createElement("span");
+        label.className = "num"; label.innerText = `LVL ${idx + 1}`;
+
+        const score = document.createElement("span");
+        score.className = "score"; score.innerText = bestTimes[idx] ? `${bestTimes[idx]}s` : "EMPTY";
+
+        node.appendChild(label); node.appendChild(score);
+        node.onclick = () => {
+            selectorPanel.style.display = "none";
+            currentLevel = idx;
+            deathCount = 0;
+            gameState = "PLAYING";
+            isPaused = false;
+            applyMobileLayout();
+            lastActivityAt = Date.now();
+            timerStarted = false;
+            startTime = 0;
+            loadLevel(currentLevel);
+            scheduleInactivityPause();
+        };
+        selectorGrid.appendChild(node);
+    });
+    selectorPanel.style.display = "flex";
+}
+function closeSelector() { selectorPanel.style.display = "none"; }
+
+function setTheme(theme) {
+    const light = theme === "light";
+    document.body.classList.toggle("light-mode", light);
+    localStorage.setItem("blockz_theme", light ? "light" : "dark");
+    document.getElementById("darkModeBtn").classList.toggle("active", !light);
+    document.getElementById("lightModeBtn").classList.toggle("active", light);
+}
+setTheme(localStorage.getItem("blockz_theme") || "dark");
+
+function syncMovPlatExUI() {
+    const button = document.getElementById("movPlatExBtn");
+    if (!button) return;
+    button.textContent = movPlatExEnabled ? "ON" : "OFF";
+    button.classList.toggle("active", movPlatExEnabled);
+    button.setAttribute("aria-pressed", String(movPlatExEnabled));
+}
+
+function resetMovingTestPlatforms() {
+    levels.slice(29, 40).forEach(level => level.platforms.forEach(platform => {
+        if (!platform.motion) return;
+        platform.x = platform.motion.baseX;
+        platform.y = platform.motion.baseY;
+        platform.motion.lastX = platform.x;
+        platform.motion.lastY = platform.y;
+    }));
+    standingPlatform = null;
+}
+
+function toggleMovPlatEx() {
+    movPlatExEnabled = !movPlatExEnabled;
+    localStorage.setItem("blockz_movplat_ex", String(movPlatExEnabled));
+    resetMovingTestPlatforms();
+    syncMovPlatExUI();
+}
+syncMovPlatExUI();
+
+function syncInactivityPauseUI() {
+    const button = document.getElementById("inactivityPauseBtn");
+    if (!button) return;
+    button.textContent = inactivityPauseEnabled ? "ON" : "OFF";
+    button.classList.toggle("active", inactivityPauseEnabled);
+    button.setAttribute("aria-pressed", String(inactivityPauseEnabled));
+}
+
+function clearInactivityPauseTimer() {
+    if (inactivityPauseTimer !== null) {
+        clearTimeout(inactivityPauseTimer);
+        inactivityPauseTimer = null;
+    }
+}
+
+function scheduleInactivityPause() {
+    clearInactivityPauseTimer();
+    if (!inactivityPauseEnabled || gameState !== "PLAYING" || isPaused) return;
+    const remaining = Math.max(0, INACTIVITY_PAUSE_MS - (Date.now() - lastActivityAt));
+    inactivityPauseTimer = window.setTimeout(() => {
+        inactivityPauseTimer = null;
+        if (inactivityPauseEnabled && gameState === "PLAYING" && !isPaused && Date.now() - lastActivityAt >= INACTIVITY_PAUSE_MS) {
+            openPauseMenu();
+        } else {
+            scheduleInactivityPause();
+        }
+    }, remaining);
+}
+
+function toggleInactivityPause() {
+    inactivityPauseEnabled = !inactivityPauseEnabled;
+    localStorage.setItem("blockz_inactivity_pause", String(inactivityPauseEnabled));
+    lastActivityAt = Date.now();
+    if (inactivityPauseEnabled) scheduleInactivityPause();
+    else clearInactivityPauseTimer();
+    syncInactivityPauseUI();
+}
+
+syncInactivityPauseUI();
+
+function registerPlayerActivity() {
+    lastActivityAt = Date.now();
+    scheduleInactivityPause();
+}
+
+// Any real keyboard or pointer interaction resets the inactivity countdown.
+["keydown", "pointerdown", "pointermove", "wheel", "touchstart"].forEach(eventName => {
+    window.addEventListener(eventName, registerPlayerActivity, { passive: true });
+});
+
+function applyMobileLayout() {
+    document.body.classList.toggle("mobile-layout", mobileLayoutEnabled);
+    document.body.classList.toggle("game-running", gameState === "PLAYING");
+    const button = document.getElementById("mobileLayoutBtn");
+    if (button) { button.textContent = mobileLayoutEnabled ? "ON" : "OFF"; button.classList.toggle("active", mobileLayoutEnabled); button.setAttribute("aria-pressed", String(mobileLayoutEnabled)); }
+}
+function toggleMobileLayout() {
+    mobileLayoutEnabled = !mobileLayoutEnabled;
+    localStorage.setItem("blockz_mobile_layout", String(mobileLayoutEnabled));
+    applyMobileLayout();
+}
+function setupMobileControls() {
+    document.querySelectorAll("[data-mobile-action]").forEach(button => {
+        const action = button.dataset.mobileAction;
+        const press = event => {
+            event.preventDefault();
+            if (!mobileLayoutEnabled || gameState !== "PLAYING" || isPaused) return;
+            if (button.setPointerCapture && event.pointerId !== undefined) {
+                try { button.setPointerCapture(event.pointerId); } catch (_) {}
+            }
+            mobileKeys[action] = true;
+            button.classList.add("pressed");
+            registerPlayerActivity();
+        };
+        const release = event => {
+            if (event.cancelable) event.preventDefault();
+            mobileKeys[action] = false;
+            button.classList.remove("pressed");
+        };
+        button.addEventListener("pointerdown", press, { passive:false });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(name => button.addEventListener(name, release));
+        button.addEventListener("contextmenu", event => event.preventDefault());
+    });
+}
+
+function syncSettingsUI() {
+    if (shadersEnabled) {
+        modeShaderBtn.classList.add("active");
+        modeNormalBtn.classList.remove("active");
+    } else {
+        modeNormalBtn.classList.add("active");
+        modeShaderBtn.classList.remove("active");
+    }
+}
+
+function setRenderMode(mode) {
+    if (mode === "shader" && !gl) return; // WebGL unavailable on this device - stay on Normal
+    shadersEnabled = (mode === "shader");
+    // Shader-only slime marks should never remain visible after switching to Normal.
+    if (!shadersEnabled) landingSplats.length = 0;
+    shaderCanvas.style.display = shadersEnabled ? "block" : "none";
+    localStorage.setItem("blockz_render_mode", shadersEnabled ? "shader" : "normal");
+    syncSettingsUI();
+}
+
+function openSettings() {
+    customPanel.style.display = "none"; pausePanel.style.display = "none"; selectorPanel.style.display = "none";
+    syncSettingsUI();
+    syncMovPlatExUI();
+    settingsPanel.style.display = "flex";
+}
+
+function closeSettings() { settingsPanel.style.display = "none"; }
+
+function openPauseMenu() {
+    if (gameState !== "PLAYING" || isPaused) return;
+    clearInactivityPauseTimer();
+    isPaused = true; pauseStartTime = Date.now();
+    mobileKeys = { left:false, right:false, jump:false };
+    document.querySelectorAll("[data-mobile-action]").forEach(button => button.classList.remove("pressed"));
+    pausePanel.style.display = "flex";
+}
+
+function closePauseMenu() {
+    if (!isPaused) return;
+    isPaused = false;
+    lastActivityAt = Date.now();
+    let duration = Date.now() - pauseStartTime;
+    if (timerStarted) { startTime += duration; levelStartTime += duration; }
+    levelFreezeUntil += duration;
+    pausePanel.style.display = "none";
+    scheduleInactivityPause();
+}
+
+function returnToTitle() {
+    clearInactivityPauseTimer();
+    isPaused = false; gameState = "TITLE"; currentLevel = 0;
+    mobileKeys = { left:false, right:false, jump:false };
+    applyMobileLayout();
+    pausePanel.style.display = "none"; customPanel.style.display = "none";
+    selectorPanel.style.display = "none"; settingsPanel.style.display = "none";
+    levelDisplay.innerText = `LEVEL: 1 / 40`;
+    timerDisplay.innerText = `TIME: 0.00s`;
+    deathDisplay.innerText = `DEATHS - 0`;
+}
+
+function triggerDeathVfx(x, y, color) {
+    shaderShock = 1.0;
+    for (let i = 0; i < 22; i++) {
+        landingParticles.push({
+            x: x, y: y,
+            vx: (Math.random() - 0.5) * 11,
+            vy: (Math.random() - 0.6) * 9,
+            radius: Math.random() * 3.5 + 2,
+            alpha: 1, decay: Math.random() * 0.04 + 0.02,
+            color: color
+        });
+    }
+}
+
+function triggerLandingVfx(x, y, color, platform) {
+    // Keep the slime mark attached to the exact platform surface it landed on.
+    if (shadersEnabled && platform) landingSplats.push({
+        x: Math.max(platform.x + 5, Math.min(platform.x + platform.w - 5, x)),
+        y: platform.y - 1, platformX: platform.x, platformY: platform.y,
+        platformW: platform.w, rx: Math.min(player.width * 0.78, platform.w * 0.28),
+        ry: 3.5, alpha: 0.72, life: 1.65, maxLife: 1.65, color
+    });
+    for (let i = 0; i < 12; i++) {
+        landingParticles.push({
+            x: x, y: y - 2,
+            vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 0.5 - 0.1,
+            radius: Math.random() * 2.2 + 1.2,
+            alpha: 1, decay: Math.random() * 0.06 + 0.04,
+            color: color
+        });
+    }
+}
+
+function formatKeyCode(code) {
+    if (!code) return "Unassigned";
+    const fixed = { Escape:"Esc", Space:"Space", ArrowLeft:"←", ArrowRight:"→", ArrowUp:"↑", ArrowDown:"↓", Enter:"Enter", Backspace:"Backspace", Tab:"Tab", ShiftLeft:"Left Shift", ShiftRight:"Right Shift", ControlLeft:"Left Ctrl", ControlRight:"Right Ctrl", AltLeft:"Left Alt", AltRight:"Right Alt" };
+    if (fixed[code]) return fixed[code];
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+    if (/^Numpad/.test(code)) return code.replace("Numpad", "Num ");
+    return code;
+}
+
+function renderKeybinds() {
+    document.querySelectorAll(".keybind-button").forEach(button => {
+        const action = button.dataset.bind;
+        button.textContent = listeningForKeybind === action ? "PRESS KEY…" : formatKeyCode(keybinds[action]);
+        button.classList.toggle("listening", listeningForKeybind === action);
+        button.setAttribute("aria-label", `Change ${keybindLabels[action]} keybind`);
+    });
+    const hint = document.getElementById("keybindHint");
+    if (hint) hint.textContent = listeningForKeybind ? `Press a key for ${keybindLabels[listeningForKeybind]}. Press Esc to bind Escape.` : "Select a key, then press the new key. If it is already assigned, its previous action will be cleared.";
+}
+
+function beginKeybindChange(action) {
+    listeningForKeybind = action;
+    renderKeybinds();
+}
+
+function saveKeybinds() {
+    localStorage.setItem("blockz_keybinds", JSON.stringify(keybinds));
+    renderKeybinds();
+}
+
+function resetKeybinds() {
+    listeningForKeybind = null;
+    keybinds = { ...DEFAULT_KEYBINDS };
+    saveKeybinds();
+}
+
+window.addEventListener("keydown", (e) => {
+    if (listeningForKeybind) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (["ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "MetaRight"].includes(e.code)) return;
+        const action = listeningForKeybind;
+        // A key can belong to only one action: assigning it here clears its old owner.
+        Object.keys(keybinds).forEach(otherAction => {
+            if (otherAction !== action && keybinds[otherAction] === e.code) keybinds[otherAction] = "";
+        });
+        keybinds[action] = e.code;
+        listeningForKeybind = null;
+        saveKeybinds();
+        return;
+    }
+    if (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT") return;
+    keys[e.code] = true;
+    if (e.code === keybinds.close) {
+        customPanel.style.display = "none"; selectorPanel.style.display = "none"; settingsPanel.style.display = "none";
+        customBtn.blur();
+        if (isPaused) closePauseMenu();
+    }
+    if (keybinds.pause && e.code === keybinds.pause) {
+        if (gameState === "PLAYING") {
+            if (isPaused) closePauseMenu(); else openPauseMenu();
+        } else if (gameState === "VICTORY") {
+            returnToTitle();
+        }
+    }
+    if (gameState === "TITLE" && (e.code === "Space" || e.code === "Enter")) {
+        if (customPanel.style.display !== "grid" && selectorPanel.style.display !== "flex" && settingsPanel.style.display !== "flex") {
+            startRun();
+        }
+    }
+});
+
+window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+function showJumpReminder() {
+    const reminder = document.getElementById("jumpReminder");
+    if (!reminder) return;
+    if (jumpReminderTimeout !== null) clearTimeout(jumpReminderTimeout);
+    reminder.classList.remove("hide", "show");
+    void reminder.offsetWidth;
+    reminder.classList.add("show");
+    jumpReminderTimeout = setTimeout(() => {
+        reminder.classList.remove("show");
+        reminder.classList.add("hide");
+        jumpReminderTimeout = setTimeout(() => {
+            reminder.classList.remove("hide");
+            jumpReminderTimeout = null;
+        }, 340);
+    }, 3000);
+}
+
+function resetJumpReminder() {
+    const reminder = document.getElementById("jumpReminder");
+    if (jumpReminderTimeout !== null) clearTimeout(jumpReminderTimeout);
+    jumpReminderTimeout = null;
+    if (reminder) reminder.classList.remove("show", "hide");
+}
+
+function startRun() {
+    resetJumpReminder();
+    currentLevel = 0; deathCount = 0; gameState = "PLAYING"; isPaused = false;
+    applyMobileLayout();
+    lastActivityAt = Date.now();
+    timerStarted = false; startTime = 0; loadLevel(currentLevel);
+    scheduleInactivityPause();
+}
+
+function loadLevel(index) {
+    const lvl = levels[index];
+    player.x = lvl.spawnX; player.y = lvl.spawnY;
+    player.vx = 0; player.vy = 0;
+    player.grounded = false; player.scaleX = 1; player.scaleY = 1;
+    standingPlatform = null;
+    lvl.platforms.forEach(platform => {
+        if (!platform.motion) return;
+        platform.x = platform.motion.baseX;
+        platform.y = platform.motion.baseY;
+        platform.motion.lastX = platform.x;
+        platform.motion.lastY = platform.y;
+    });
+    levelStartTime = timerStarted ? Date.now() : 0; portalParticles = [];
+    levelFreezeUntil = Date.now() + 500;
+    levelDisplay.innerText = `LEVEL: ${index + 1} / ${levels.length}`;
+    deathDisplay.innerText = `DEATHS - ${deathCount}`;
+
+    camera.x = player.x - canvas.width / 2;
+    if (camera.x < 0) camera.x = 0;
+    if (camera.x > lvl.width - canvas.width) camera.x = lvl.width - canvas.width;
+}
+
+function update() {
+    bgHue = (bgHue + 0.25) % 360;
+    shaderShock = shaderShock > 0.001 ? shaderShock * 0.90 : 0;
+    if (gameState === "PLAYING") {
+        hud.style.display = "flex";
+        if (!isPaused && timerStarted) {
+            let totalSeconds = (Date.now() - startTime) / 1000;
+            timerDisplay.innerText = `TIME: ${totalSeconds.toFixed(2)}s`;
+        } else if (!timerStarted) {
+            timerDisplay.innerText = `TIME: 0.00s`;
+        }
+    } else {
+        hud.style.display = "none";
+    }
+
+    if (gameState === "TITLE" && customPanel.style.display !== "grid" && selectorPanel.style.display !== "flex" && settingsPanel.style.display !== "flex") {
+        customBtn.style.display = "block";
+        fullscreenBtn.style.display = "block";
+        settingsBtn.style.display = "block";
+        versionText.style.display = "block";
+        document.getElementById("changelogToggle").style.display = "block";
+    } else {
+        customBtn.style.display = "none";
+        fullscreenBtn.style.display = "none";
+        settingsBtn.style.display = "none";
+        versionText.style.display = "none";
+        document.getElementById("changelogToggle").style.display = "none";
+        document.getElementById("changelogPanel").style.display = "none";
+        document.getElementById("changelogToggle").setAttribute("aria-expanded", "false");
+    }
+
+    for (let block of bgBlocks) {
+        block.x -= block.speed;
+        if (block.x + block.width < 0) {
+            block.x = canvas.width; block.y = Math.random() * canvas.height;
+        }
+    }
+
+    for (let i = landingParticles.length - 1; i >= 0; i--) {
+        let p = landingParticles[i];
+        p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
+        if (p.alpha <= 0) landingParticles.splice(i, 1);
+    }
+    for (let i = landingSplats.length - 1; i >= 0; i--) {
+        const splat = landingSplats[i];
+        splat.life -= 1 / 60;
+        splat.alpha = Math.max(0, 0.72 * (splat.life / splat.maxLife));
+        splat.rx += 0.012;
+        if (splat.life <= 0) landingSplats.splice(i, 1);
+    }
+
+    if (gameState === "PLAYING" && !isPaused) {
+        const lvl = levels[currentLevel];
+        if (Math.random() < 0.38) {
+            portalParticles.push({
+                x: lvl.exit.x + Math.random() * lvl.exit.w,
+                y: lvl.exit.y + lvl.exit.h - Math.random() * 4,
+                vx: (Math.random() - 0.5) * 0.7, vy: -Math.random() * 1.3 - 0.5,
+                size: Math.random() * 3 + 1, alpha: 1, decay: Math.random() * 0.02 + 0.012,
+                hue: 270 + Math.random() * 40
+            });
+        }
+    }
+
+    for (let i = portalParticles.length - 1; i >= 0; i--) {
+        let p = portalParticles[i];
+        p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
+        if (p.alpha <= 0) portalParticles.splice(i, 1);
+    }
+
+    if (gameState === "PLAYING" && !isPaused) {
+        const lvl = levels[currentLevel];
+        for (const hazard of (lvl.hazards || [])) hazard.x = hazard.baseX + Math.sin(performance.now()*hazard.speed+hazard.phase)*hazard.range;
+        for (const platform of lvl.platforms) {
+            if (!platform.fadeDelay) continue;
+            if (standingPlatform === platform && player.grounded) {
+                platform.fadeElapsed = Math.min(platform.fadeDelay, (platform.fadeElapsed || 0) + 1/60);
+                if (platform.fadeElapsed >= platform.fadeDelay) platform.fadedOut = true;
+            }
+            if (platform.fadedOut && standingPlatform !== platform) { platform.fadeElapsed=0; platform.fadedOut=false; }
+        }
+        if (Date.now() > levelFreezeUntil) {
+            const moveLeft = (keybinds.left && keys[keybinds.left]) || mobileKeys.left;
+            const moveRight = (keybinds.right && keys[keybinds.right]) || mobileKeys.right;
+            const jumpRequested = player.grounded && ((keybinds.jump && keys[keybinds.jump]) || mobileKeys.jump);
+            if (!timerStarted && (moveLeft || moveRight || jumpRequested)) {
+                timerStarted = true;
+                startTime = Date.now();
+                levelStartTime = startTime;
+            }
+            if (moveLeft) {
+                player.vx = -player.speed; player.lookRight = false;
+            } else if (moveRight) {
+                player.vx = player.speed; player.lookRight = true;
+            } else {
+                player.vx *= player.friction;
+            }
+        } else {
+            player.vx = 0;
+        }
+        if (movPlatExEnabled && currentLevel >= 29 && currentLevel <= 39) {
+            const motionNow = performance.now();
+            for (const platform of lvl.platforms) {
+                if (!platform.motion) continue;
+                const motion = platform.motion;
+                const t = motionNow * motion.speed + motion.phase;
+                const waveX = Math.sin(t) * motion.range;
+                const waveY = Math.cos(t * 0.83) * motion.range;
+                const nextX = motion.baseX + (motion.axis === "x" || motion.axis === "diag" ? waveX : 0);
+                const nextY = motion.baseY + (motion.axis === "y" || motion.axis === "diag" ? (motion.axis === "diag" ? waveY * 0.62 : waveY) : 0);
+                platform.x = nextX;
+                platform.y = nextY;
+            }
+            if (player.grounded && standingPlatform && standingPlatform.motion) {
+                player.x += standingPlatform.x - standingPlatform.motion.lastX;
+                player.y += standingPlatform.y - standingPlatform.motion.lastY;
+            }
+            for (const platform of lvl.platforms) {
+                if (!platform.motion) continue;
+                platform.motion.lastX = platform.x;
+                platform.motion.lastY = platform.y;
+            }
+        }
+        player.vy += player.gravity;
+        player.x += player.vx;
+
+        if (player.x < 0) player.x = 0;
+        if (player.x + player.width > lvl.width) player.x = lvl.width - player.width;
+        player.y += player.vy;
+
+        let priorGroundState = player.grounded;
+        player.grounded = false;
+        standingPlatform = null;
+
+        for (let plat of lvl.platforms) {
+            if (plat.fadedOut) continue;
+            if (player.x < plat.x + plat.w && player.x + player.width > plat.x &&
+                player.y < plat.y + plat.h && player.y + player.height > plat.y) {
+                let overlapX = Math.min(player.x + player.width - plat.x, plat.x + plat.w - player.x);
+                let overlapY = Math.min(player.y + player.height - plat.y, plat.y + plat.h - player.y);
+                if (overlapX < overlapY) {
+                    if (player.x + player.width / 2 < plat.x + plat.w / 2) {
+                        player.x -= overlapX;
+                    } else {
+                        player.x += overlapX;
+                    }
+                    player.vx = 0;
+                } else {
+                    if (player.y + player.height / 2 < plat.y + plat.h / 2 && player.vy >= 0) {
+                        player.y -= overlapY;
+                        player.vy = 0;
+                        if (!priorGroundState) {
+                            triggerLandingVfx(player.x + player.width / 2, player.y + player.height, player.color, plat);
+                            shaderShock = Math.max(shaderShock, 0.12);
+                            player.scaleY = 0.68; player.scaleX = 1.32;
+                        }
+                        player.grounded = true;
+                        standingPlatform = plat;
+                    } else {
+                        player.y += overlapY;
+                        player.vy = 0;
+                    }
+                }
+            }
+        }
+
+        if (player.grounded && ((keybinds.jump && keys[keybinds.jump]) || mobileKeys.jump) && Date.now() > levelFreezeUntil) {
+            player.vy = -player.jumpForce; player.grounded = false; standingPlatform = null;
+            player.scaleY = 1.38; player.scaleX = 0.68;
+        }
+
+        player.scaleX += (1 - player.scaleX) * 0.16;
+        player.scaleY += (1 - player.scaleY) * 0.16;
+
+        let touchedHazard = false;
+        for (const hazard of (lvl.hazards || [])) {
+            if (player.x < hazard.x+hazard.w && player.x+player.width > hazard.x && player.y < hazard.y+hazard.h && player.y+player.height > hazard.y) { touchedHazard=true; break; }
+        }
+        if (touchedHazard) {
+            deathCount++;
+            triggerDeathVfx(player.x+player.width/2, player.y+player.height/2, player.color);
+            loadLevel(currentLevel);
+        }
+
+        if (player.y > lvl.dangerZone) {
+            deathCount++;
+            if (deathCount === 5) showJumpReminder();
+            triggerDeathVfx(player.x + player.width/2, player.y - 10, player.color);
+            loadLevel(currentLevel);
+        }
+
+        if (player.x < lvl.exit.x + lvl.exit.w && player.x + player.width > lvl.exit.x &&
+            player.y < lvl.exit.y + lvl.exit.h && player.y + player.height > lvl.exit.y) {
+            shaderShock = Math.max(shaderShock, 0.5);
+            let runScoreTime = ((Date.now() - levelStartTime) / 1000).toFixed(2);
+            if (bestTimes[currentLevel] === null || parseFloat(runScoreTime) < parseFloat(bestTimes[currentLevel])) {
+                bestTimes[currentLevel] = runScoreTime;
+                localStorage.setItem('blockz_v40_records', JSON.stringify(bestTimes));
+            }
+            currentLevel++;
+            if (currentLevel >= levels.length) {
+                gameState = "VICTORY";
+                finalTime = ((Date.now() - startTime) / 1000).toFixed(2);
+            } else {
+                loadLevel(currentLevel);
+            }
+        }
+
+        camera.targetX = player.x - canvas.width / 2;
+        if (camera.targetX < 0) camera.targetX = 0;
+        if (camera.targetX > lvl.width - canvas.width) camera.targetX = lvl.width - canvas.width;
+        camera.x += (camera.targetX - camera.x) * camera.lerpFactor;
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let block of bgBlocks) {
+        ctx.save();
+        if (shadersEnabled) { ctx.shadowColor = `hsla(${(bgHue + block.hueOffset) % 360}, 100%, 68%, 0.72)`; ctx.shadowBlur = 13; }
+        ctx.fillStyle = `hsla(${(bgHue + block.hueOffset) % 360}, 96%, 62%, ${block.alpha})`;
+        ctx.fillRect(block.x, block.y, block.width, block.height);
+        ctx.restore();
+    }
+
+    if (gameState === "TITLE") {
+        ctx.textAlign = "center";
+        ctx.fillStyle = `hsl(${bgHue}, 96%, 56%)`;
+        ctx.font = "bold 52px 'Segoe UI'";
+        ctx.fillText("BLOCKZ", canvas.width / 2, 210);
+        ctx.font = "bold 13px 'Segoe UI'";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+        ctx.fillText("PRESS SPACE OR ENTER TO RUN", canvas.width / 2, 265);
+        ctx.font = "11px monospace";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+
+        ctx.fillStyle = "#162447";
+        ctx.strokeStyle = "#0f3460";
+        ctx.lineWidth = 2;
+        let sBx = canvas.width / 2 - 75, sBy = 300, sBw = 150, sBh = 36;
+        ctx.fillRect(sBx, sBy, sBw, sBh);
+        ctx.strokeRect(sBx, sBy, sBw, sBh);
+        ctx.fillStyle = "#fff"; ctx.font = "bold 11px 'Segoe UI'";
+        ctx.fillText("LEVEL SELECTOR", canvas.width / 2, 322);
+
+        if (!window.hasSelectorHook) {
+            window.hasSelectorHook = true;
+            canvas.addEventListener("click", (e) => {
+                if (gameState !== "TITLE") return;
+                let rect = canvas.getBoundingClientRect();
+                // Convert pointer coordinates from displayed pixels to the canvas's
+                // internal 800x500 coordinate system (including fullscreen scaling).
+                let mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+                let my = (e.clientY - rect.top) * (canvas.height / rect.height);
+                if (mx >= sBx && mx <= sBx + sBw && my >= sBy && my <= sBy + sBh) {
+                    openSelector();
+                }
+            });
+        }
+    }
+
+    if (gameState === "PLAYING") {
+        const lvl = levels[currentLevel];
+        if (shadersEnabled) {
+            // Warm daylight and a soft atmospheric sky, visible only in Shader Mode.
+            const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            sky.addColorStop(0, "#152b4b");
+            sky.addColorStop(0.58, "#18253d");
+            sky.addColorStop(1, "#101727");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const sunX = canvas.width - 105, sunY = 82;
+            const sunGlow = ctx.createRadialGradient(sunX, sunY, 9, sunX, sunY, 118);
+            sunGlow.addColorStop(0, "rgba(255,244,190,0.46)");
+            sunGlow.addColorStop(0.22, "rgba(255,205,120,0.19)");
+            sunGlow.addColorStop(1, "rgba(255,184,100,0)");
+            ctx.fillStyle = sunGlow;
+            ctx.fillRect(sunX - 120, sunY - 120, 240, 240);
+            ctx.save();
+            ctx.shadowColor = "rgba(255,218,145,0.8)";
+            ctx.shadowBlur = 28;
+            const sun = ctx.createRadialGradient(sunX - 8, sunY - 9, 2, sunX, sunY, 25);
+            sun.addColorStop(0, "#fffde8");
+            sun.addColorStop(0.62, "#ffe7a0");
+            sun.addColorStop(1, "#ffb95f");
+            ctx.fillStyle = sun;
+            ctx.beginPath(); ctx.arc(sunX, sunY, 23, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+
+            // Re-draw the original background cubes over the Shader Mode sky.
+            // Their sizes, colours, opacity and horizontal movement are unchanged.
+            for (const block of bgBlocks) {
+                ctx.save();
+                ctx.shadowColor = `hsla(${(bgHue + block.hueOffset) % 360}, 100%, 68%, 0.72)`;
+                ctx.shadowBlur = 13;
+                ctx.fillStyle = `hsla(${(bgHue + block.hueOffset) % 360}, 96%, 62%, ${block.alpha})`;
+                ctx.fillRect(block.x, block.y, block.width, block.height);
+                ctx.restore();
+            }
+        }
+        ctx.save();
+        ctx.translate(-camera.x, 0);
+
+        // Soft, rounded platform shadows in Shader Mode.
+        if (shadersEnabled) {
+            ctx.save();
+            ctx.fillStyle = "rgba(3, 7, 17, 0.18)";
+            ctx.shadowColor = "rgba(0, 0, 0, 0.24)";
+            ctx.shadowBlur = 19;
+            ctx.shadowOffsetX = 1;
+            ctx.shadowOffsetY = 6;
+            for (const plat of lvl.platforms) {
+                const radius = Math.min(7, plat.h / 2, plat.w / 2);
+                ctx.beginPath();
+                ctx.roundRect(plat.x - 5, plat.y + 3, plat.w + 10, plat.h + 5, radius + 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // Rounded platform faces with a subtle upper-edge highlight.
+        ctx.lineWidth = 2;
+        for (let plat of lvl.platforms) {
+            if (plat.fadedOut) continue;
+            const radius = Math.min(6, plat.h / 2, plat.w / 2);
+            const isTestMover = movPlatExEnabled && currentLevel >= 29 && currentLevel <= 39 && plat.movingTestPlatform;
+            ctx.save();
+            if (plat.fadeDelay) ctx.globalAlpha = Math.max(.18, 1-(plat.fadeElapsed||0)/plat.fadeDelay*.82);
+            if (isTestMover) {
+                ctx.fillStyle = "#263b68";
+                ctx.strokeStyle = "#73dfff";
+                ctx.lineWidth = 2.5;
+                ctx.shadowColor = "rgba(75, 205, 255, 0.88)";
+                ctx.shadowBlur = shadersEnabled ? 20 : 9;
+            } else {
+                ctx.fillStyle = "#1f4068";
+                ctx.strokeStyle = "#4ecca3";
+                ctx.lineWidth = 2;
+            }
+            ctx.beginPath();
+            ctx.roundRect(plat.x, plat.y, plat.w, plat.h, radius);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+            ctx.save();
+            ctx.strokeStyle = "rgba(190, 255, 235, 0.22)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(plat.x + radius, plat.y + 1);
+            ctx.lineTo(plat.x + plat.w - radius, plat.y + 1);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+
+        for (const hazard of (lvl.hazards || [])) {
+            ctx.save(); ctx.translate(hazard.x+hazard.w/2,hazard.y+hazard.h/2); ctx.rotate(Math.PI/4);
+            ctx.fillStyle="#ff5368"; ctx.strokeStyle="#ffd0d7"; ctx.lineWidth=2;
+            ctx.shadowColor="rgba(255,65,95,.8)"; ctx.shadowBlur=shadersEnabled?15:5;
+            ctx.fillRect(-hazard.w/2,-hazard.h/2,hazard.w,hazard.h); ctx.strokeRect(-hazard.w/2,-hazard.h/2,hazard.w,hazard.h);
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.fillStyle = "#24143a";
+        ctx.strokeStyle = "#b56cff";
+        ctx.lineWidth = shadersEnabled ? 3.5 : 3;
+        if (shadersEnabled) {
+            ctx.shadowColor = "rgba(177, 91, 255, 0.98)";
+            ctx.shadowBlur = 28;
+        }
+        ctx.fillRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
+        ctx.strokeRect(lvl.exit.x, lvl.exit.y, lvl.exit.w, lvl.exit.h);
+        if (shadersEnabled) {
+            ctx.shadowBlur = 42;
+            ctx.strokeStyle = "rgba(220, 175, 255, 0.9)";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(lvl.exit.x + 3, lvl.exit.y + 3, lvl.exit.w - 6, lvl.exit.h - 6);
+        }
+        ctx.restore();
+
+        for (let p of portalParticles) {
+            ctx.fillStyle = `hsla(${p.hue}, 85%, 65%, ${p.alpha})`;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+
+        if (shadersEnabled) {
+            // Only draw a player shadow when a real platform is directly below the cube.
+            const playerBottom = player.y + player.height;
+            let shadowPlatform = null;
+            for (const plat of lvl.platforms) {
+                const overlapsX = player.x + player.width > plat.x && player.x < plat.x + plat.w;
+                const isBelow = plat.y >= playerBottom - 2;
+                if (overlapsX && isBelow && (!shadowPlatform || plat.y < shadowPlatform.y)) shadowPlatform = plat;
+            }
+            if (shadowPlatform) {
+                const altitude = Math.max(0, shadowPlatform.y - playerBottom);
+                const shadowScale = Math.max(0.35, 1 - altitude / 190);
+                const shadowX = Math.max(shadowPlatform.x + 4, Math.min(shadowPlatform.x + shadowPlatform.w - 4, player.x + player.width / 2));
+                ctx.save();
+                ctx.translate(shadowX, shadowPlatform.y + 1);
+                ctx.scale(shadowScale, shadowScale);
+                ctx.fillStyle = `rgba(2, 5, 14, ${0.38 * shadowScale})`;
+                ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 8;
+                ctx.beginPath(); ctx.ellipse(0, 0, Math.min(player.width * 0.82, shadowPlatform.w * 0.22), 4, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Slime splats are a Shader Mode effect only, clipped to their landing platform.
+        if (shadersEnabled) {
+            for (const splat of landingSplats) {
+                const platform = lvl.platforms.find(p => p.x === splat.platformX && p.y === splat.platformY && p.w === splat.platformW);
+                if (!platform) continue;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(platform.x, platform.y - 4, platform.w, 8);
+                ctx.clip();
+                ctx.globalAlpha = splat.alpha;
+                ctx.fillStyle = splat.color;
+                ctx.shadowColor = splat.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.ellipse(splat.x, platform.y, Math.min(splat.rx, platform.w * 0.45), splat.ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        ctx.save();
+        ctx.translate(player.x + player.width / 2, player.y + player.height);
+        ctx.scale(player.scaleX, player.scaleY);
+        drawPlayerShape(ctx, player.shape, player.width, player.height, player.color, player.lookRight);
+        ctx.restore();
+
+        ctx.textAlign = "center";
+        ctx.font = "bold 11px 'Segoe UI'";
+        ctx.fillStyle = player.textColor || "#ffffff";
+        ctx.fillText(player.username, player.x + player.width / 2, player.y - 10);
+
+        for (let p of landingParticles) {
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.alpha;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+    }
+
+    if (gameState === "VICTORY") {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#4ecca3"; ctx.font = "bold 44px 'Segoe UI'";
+        ctx.fillText("RUN COMPLETE", canvas.width / 2, 170);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 20px monospace";
+        ctx.fillText(`FINAL TIME: ${finalTime}s`, canvas.width / 2, 235);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.4)"; ctx.font = "13px 'Segoe UI'";
+        ctx.fillText("Congrats you made it to the end of the levels - Press R to return to the Home Sceen", canvas.width / 2, 310);
+    }
+}
+
+// ===== SHADER POST-PROCESSING PIPELINE =====
+// Takes whatever the 2D canvas just drew, uploads it as a texture, and runs
+// it through a WebGL fragment shader for glow/bloom, vignette, scanlines,
+// with restrained bloom and a subtle chromatic pulse for a crisp image.
+let gl = null;
+let shaderProgram = null;
+let shaderUniforms = {};
+let glTexture = null;
+
+const SHADER_VERT_SRC = `
+attribute vec2 aPos;
+varying vec2 vUv;
+void main() {
+    vUv = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const SHADER_FRAG_SRC = `
+precision mediump float;
+varying vec2 vUv;
+uniform sampler2D uTex;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uShock;
+
+// Wider multi-sample glow makes bright platforms, particles and the player bloom.
+vec3 bloomBlur(vec2 uv, vec2 texel) {
+    vec3 glow = vec3(0.0);
+    float total = 0.0;
+    for (int x = -2; x <= 2; x++) {
+        for (int y = -2; y <= 2; y++) {
+            vec2 offset = vec2(float(x), float(y)) * texel * 2.0;
+            vec3 sampleColor = texture2D(uTex, uv + offset).rgb;
+            float weight = 1.0 / (1.0 + float(x*x + y*y));
+            glow += max(sampleColor - vec3(0.34), vec3(0.0)) * weight;
+            total += weight;
+        }
+    }
+    return glow / total;
+}
+
+void main() {
+    vec2 texel = 1.0 / uResolution;
+    vec2 centered = vUv - 0.5;
+    float dist = length(centered);
+    vec2 direction = centered / max(dist, 0.0001);
+    // Keep edges crisp without splitting colour channels into visibly jagged pixels.
+    float aberration = (0.00008 + uShock * 0.0012) * dist;
+    float red = texture2D(uTex, vUv - direction * aberration).r;
+    float green = texture2D(uTex, vUv).g;
+    float blue = texture2D(uTex, vUv + direction * aberration).b;
+    vec3 color = vec3(red, green, blue);
+
+    // Neon bloom with a cyan/magenta tint.
+    vec3 glow = bloomBlur(vUv, texel);
+    color += glow * vec3(1.05, 1.16, 1.30) * 0.95;
+
+    float luminance = dot(color, vec3(0.299, 0.587, 0.114));
+    color = mix(vec3(luminance), color, 1.18);
+    color = (color - 0.035) * 1.08 + 0.035;
+
+    // A gentle vignette keeps the neon look; scanlines and grain are omitted
+    // so the full scene stays smooth rather than looking pixelated.
+    float vignette = smoothstep(0.78, 0.18, dist);
+    color *= mix(0.78, 1.0, vignette);
+    color += vec3(0.08, 0.22, 0.30) * uShock * 0.10;
+    gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+}`;;
+
+function compileShader(glCtx, type, src) {
+    const s = glCtx.createShader(type);
+    glCtx.shaderSource(s, src);
+    glCtx.compileShader(s);
+    if (!glCtx.getShaderParameter(s, glCtx.COMPILE_STATUS)) {
+        console.warn("BLOCKZ shader compile error:", glCtx.getShaderInfoLog(s));
+        glCtx.deleteShader(s);
+        return null;
+    }
+    return s;
+}
+
+function initShaderPipeline() {
+    try {
+        gl = shaderCanvas.getContext("webgl", { alpha: false, antialias: true, premultipliedAlpha: false }) ||
+             shaderCanvas.getContext("experimental-webgl", { alpha: false, antialias: true, premultipliedAlpha: false });
+        if (!gl) throw new Error("WebGL not supported on this device/browser");
+
+        const vs = compileShader(gl, gl.VERTEX_SHADER, SHADER_VERT_SRC);
+        const fs = compileShader(gl, gl.FRAGMENT_SHADER, SHADER_FRAG_SRC);
+        shaderProgram = gl.createProgram();
+        gl.attachShader(shaderProgram, vs);
+        gl.attachShader(shaderProgram, fs);
+        gl.linkProgram(shaderProgram);
+        if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
+            throw new Error("Shader link error: " + gl.getProgramInfoLog(shaderProgram));
+        }
+        gl.useProgram(shaderProgram);
+
+        const quad = new Float32Array([-1, -1, 1, -1, -1, 1, 1, -1, 1, 1, -1, 1]);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+        const posLoc = gl.getAttribLocation(shaderProgram, "aPos");
+        gl.enableVertexAttribArray(posLoc);
+        gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+        glTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, glTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        shaderUniforms.uTex = gl.getUniformLocation(shaderProgram, "uTex");
+        shaderUniforms.uResolution = gl.getUniformLocation(shaderProgram, "uResolution");
+        shaderUniforms.uTime = gl.getUniformLocation(shaderProgram, "uTime");
+        shaderUniforms.uShock = gl.getUniformLocation(shaderProgram, "uShock");
+
+        gl.viewport(0, 0, shaderCanvas.width, shaderCanvas.height);
+        gl.clearColor(0, 0, 0, 1);
+        shaderCanvas.style.display = shadersEnabled ? "block" : "none";
+        syncSettingsUI();
+    } catch (err) {
+        console.warn("BLOCKZ shaders disabled:", err.message);
+        gl = null;
+        shadersEnabled = false;
+        shaderCanvas.style.display = "none";
+        modeShaderBtn.disabled = true;
+        modeShaderBtn.title = "WebGL is not supported on this device/browser";
+        syncSettingsUI();
+    }
+}
+
+function renderShaderPass() {
+    if (!gl || !shadersEnabled) return;
+    gl.viewport(0, 0, shaderCanvas.width, shaderCanvas.height);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, glTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+
+    gl.useProgram(shaderProgram);
+    gl.uniform1i(shaderUniforms.uTex, 0);
+    gl.uniform2f(shaderUniforms.uResolution, shaderCanvas.width, shaderCanvas.height);
+    gl.uniform1f(shaderUniforms.uTime, performance.now() / 1000);
+    gl.uniform1f(shaderUniforms.uShock, shaderShock);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+// Keep BLOCKZ on a consistent 60Hz cadence. This prevents frame-based physics
+// from running too quickly on high-refresh displays and limits unnecessary work.
+const BLOCKZ_FRAME_INTERVAL = 1000 / 60;
+let blockzLastFrameTime = 0;
+
+function gameLoop(timestamp) {
+    requestAnimationFrame(gameLoop);
+    // Avoid rendering while the tab is hidden (helpful on managed Chromebooks).
+    if (document.hidden) {
+        blockzLastFrameTime = 0;
+        return;
+    }
+    if (blockzLastFrameTime && timestamp - blockzLastFrameTime < BLOCKZ_FRAME_INTERVAL - 1) return;
+    blockzLastFrameTime = timestamp;
+
+    if (inactivityPauseEnabled && gameState === "PLAYING" && !isPaused && Date.now() - lastActivityAt >= INACTIVITY_PAUSE_MS) {
+        openPauseMenu();
+    }
+    update();
+    draw();
+    if (shadersEnabled && gl) renderShaderPass();
+    renderKeybinds();
+}
+
+document.addEventListener("visibilitychange", () => {
+    blockzLastFrameTime = 0;
+});
+
+initLevelMatrices();
+initShaderPipeline();
+setupMobileControls();
+gameLoop();
+</script>
+</body>
+</html>
+
+
