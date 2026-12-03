@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BLOCKZ - V0.9.3</title>
+    <title>BLOCKZ - V0.9.4</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3Cfilter id='g' x='-60%25' y='-60%25' width='220%25' height='220%25'%3E%3CfeGaussianBlur stdDeviation='2.2' result='b'/%3E%3CfeMerge%3E%3CfeMergeNode in='b'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M32 5 57 19.5 32 34 7 19.5Z' fill='%23ff4fd8' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M7 19.5 32 34 32 61 7 46.5Z' fill='%2300eaff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M57 19.5 32 34 32 61 57 46.5Z' fill='%237d5cff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M32 5 32 34' stroke='%23fff' stroke-opacity='.85' stroke-width='1.2'/%3E%3Cpath d='M7 19.5 32 34 57 19.5' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='1.2'/%3E%3C/svg%3E">
     <style>
         body {
@@ -330,7 +330,7 @@
             -webkit-backdrop-filter: blur(16px) saturate(155%);
             backdrop-filter: blur(16px) saturate(155%);
         }
-        .panel-close { position:absolute; top:8px; right:9px; z-index:5; width:28px; height:28px; padding:0; border:1px solid rgba(160,225,255,.58); border-radius:8px; background:rgba(15,30,58,.58); color:#eaf4ff; font:bold 22px/24px 'Segoe UI',sans-serif; cursor:pointer; }
+        .panel-close { position:absolute; top:8px; right:9px; z-index:5; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:30px; height:30px; padding:0; border:1px solid rgba(160,225,255,.58); border-radius:8px; background:rgba(15,30,58,.58); color:#eaf4ff; font:bold 20px/1 'Segoe UI',sans-serif; cursor:pointer; }
         .panel-close:hover { background:rgba(78,204,163,.28); border-color:#4ecca3; }
         body.light-mode .panel-close { color:#20324f; background:rgba(215,230,251,.76); }
         #selectorPanel { background:linear-gradient(145deg,rgba(28,39,66,.62),rgba(13,19,38,.46)); }
@@ -602,7 +602,7 @@
             <button id="customBtn" class="menu-btn" onclick="openCustomizer()">Customization</button>
             <button id="fullscreenBtn" class="menu-btn" onclick="toggleFullscreen()">Fullscreen</button>
         </nav>
-        <div id="versionText">V0.9.3</div>
+        <div id="versionText">V0.9.4</div>
         <button id="mobilePauseBtn" type="button" onclick="openPauseMenu()">Pause</button>
         <button id="mobileStartBtn" type="button" onclick="startRun()">Start</button>
         <div id="mobileControls" aria-label="Touch controls">
@@ -760,6 +760,7 @@
             <h3>Blockz Changelog</h3>
             <p class="changelog-subtitle">Adds a Changelog for all the versions</p>
             <div class="changelog-entry"><strong>Versions from Latest to Oldest</strong></div>
+            <div class="changelog-entry"><strong>0.9.4</strong> - Added Save Data, allowing BLOCKZ to remember your last selected character, colours, username and settings.</div>
             <div class="changelog-entry"><strong>0.9.3</strong> - Added moving hazards, fading platforms and 30 new character designs. Updated menus with a glossy transparent style and moved the Settings close button to the top-right.</div>
             <div class="changelog-entry"><strong>0.9.2</strong> - Added support for School locked Chromebooks and low end devices.</div>
             <div class="changelog-entry"><strong>0.9.1</strong> - Added playtesting for moving platforms.</div>\n            <div class="changelog-entry"><strong>0.9.0</strong> - Added rounded edges for Level Selector, also rounded edges for the ‘Ky’ Cube and made the portal to move onto the next level more glowy in ‘Shader’ Mode.</div>
@@ -902,6 +903,49 @@ let player = {
     grounded: false, scaleX: 1, scaleY: 1, username: "Player",
     color: "#4ecca3", textColor: "#ffffff", shape: "Cube", lookRight: true
 };
+
+// Save the player's selected appearance separately from the existing saved settings.
+const PLAYER_PROFILE_KEY = "blockz_player_profile";
+
+function loadPlayerProfile() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(PLAYER_PROFILE_KEY) || "null");
+        if (!saved || typeof saved !== "object") return;
+
+        if (typeof saved.username === "string") {
+            player.username = saved.username.slice(0, 12) || "Player";
+        }
+        if (typeof saved.color === "string" && /^#[0-9a-f]{6}$/i.test(saved.color)) {
+            player.color = saved.color;
+        }
+        if (typeof saved.textColor === "string" && /^#[0-9a-f]{6}$/i.test(saved.textColor)) {
+            player.textColor = saved.textColor;
+        }
+        if (typeof saved.shape === "string") {
+            const shapeSelect = document.getElementById("shapeSelect");
+            if (shapeSelect && Array.from(shapeSelect.options).some(option => option.value === saved.shape)) {
+                player.shape = saved.shape;
+            }
+        }
+    } catch (_) {
+        // Ignore unavailable or invalid saved profile data and use the default character.
+    }
+}
+
+function savePlayerProfile() {
+    try {
+        localStorage.setItem(PLAYER_PROFILE_KEY, JSON.stringify({
+            username: player.username,
+            color: player.color,
+            textColor: player.textColor,
+            shape: player.shape
+        }));
+    } catch (_) {
+        // The game remains playable if browser storage is unavailable or full.
+    }
+}
+
+loadPlayerProfile();
 
 let keys = {};
 let mobileLayoutEnabled = localStorage.getItem("blockz_mobile_layout") === "true";
@@ -1487,11 +1531,17 @@ function updateLivePreview() {
     let currentShape = document.getElementById("shapeSelect").value;
     let currentTextColor = document.getElementById("textColorInput").value;
 
-    pCtx.textAlign = "left"; pCtx.font = "bold 11px 'Segoe UI'"; pCtx.fillStyle = currentTextColor;
-    pCtx.fillText(currentName, 10, 20);
+    // Center the username and character horizontally within the preview.
+    pCtx.textAlign = "center";
+    pCtx.textBaseline = "middle";
+    pCtx.font = "bold 11px 'Segoe UI'";
+    pCtx.fillStyle = currentTextColor;
+    pCtx.fillText(currentName, pCanvas.width / 2, 14, pCanvas.width - 10);
 
-    pCtx.save(); pCtx.translate(46, pCanvas.height - 15);
-    drawPlayerShape(pCtx, currentShape, 26, 26, currentColor, true); pCtx.restore();
+    pCtx.save();
+    pCtx.translate(pCanvas.width / 2, pCanvas.height - 8);
+    drawPlayerShape(pCtx, currentShape, 26, 26, currentColor, true);
+    pCtx.restore();
 }
 
 function openCustomizer() {
@@ -1508,6 +1558,7 @@ function saveCustomizer() {
     player.color = document.getElementById("colorInput").value;
     player.textColor = document.getElementById("textColorInput").value;
     player.shape = document.getElementById("shapeSelect").value;
+    savePlayerProfile();
     customPanel.style.display = "none"; customBtn.blur();
 }
 
