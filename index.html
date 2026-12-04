@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BLOCKZ - V0.9.4</title>
+    <title>BLOCKZ V0.9.9</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3Cfilter id='g' x='-60%25' y='-60%25' width='220%25' height='220%25'%3E%3CfeGaussianBlur stdDeviation='2.2' result='b'/%3E%3CfeMerge%3E%3CfeMergeNode in='b'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M32 5 57 19.5 32 34 7 19.5Z' fill='%23ff4fd8' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M7 19.5 32 34 32 61 7 46.5Z' fill='%2300eaff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M57 19.5 32 34 32 61 57 46.5Z' fill='%237d5cff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M32 5 32 34' stroke='%23fff' stroke-opacity='.85' stroke-width='1.2'/%3E%3Cpath d='M7 19.5 32 34 57 19.5' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='1.2'/%3E%3C/svg%3E">
     <style>
         body {
@@ -529,6 +529,7 @@
         #homeMenuButtons { position:absolute; z-index:26; inset:0; display:block; pointer-events:none; }
         #homeMenuButtons .menu-btn { position:absolute; min-width:132px; text-align:center; pointer-events:auto; }
         #customBtn { top:4%; left:3.5%; right:auto; bottom:auto; }
+        #multiplayerBtn { top:15%; left:3.5%; right:auto; bottom:auto; }
         #settingsBtn { top:auto; left:3.5%; right:auto; bottom:11%; }
         #fullscreenBtn { top:auto; left:3.5%; right:auto; bottom:2%; }
         #changelogToggle { top:auto; left:auto; right:2%; bottom:2%; }
@@ -558,6 +559,135 @@
         body.mobile-layout #hud { top:10px; right:10px; gap:8px; padding:6px 8px; font-size:10px; }
         body.mobile-layout #versionText { display:none; }
         @media(max-width:520px) { body.mobile-layout #mobileControls { padding:0 12px; } body.mobile-layout .mobile-control { width:56px; height:56px; } body.mobile-layout #hud { font-size:9px; gap:6px; } body.mobile-layout #changelogPanel { top:150px; right:12px; } }
+
+
+        #multiplayerPanel {
+            display:none;
+            flex-direction:column;
+            gap:12px;
+            width:min(360px, calc(100% - 34px));
+            max-height:min(78vh, 560px);
+            box-sizing:border-box;
+            padding:22px 18px 18px;
+            overflow-y:auto;
+            overflow-x:hidden;
+            color:#f3f6ff;
+            background:linear-gradient(145deg, rgba(28,39,66,.72), rgba(13,19,38,.58));
+            border:1px solid rgba(160,225,255,.62);
+            border-top-color:rgba(255,255,255,.84);
+            border-left-color:rgba(190,235,255,.72);
+            border-radius:16px;
+            box-shadow:0 18px 55px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(120,190,255,.12);
+            -webkit-backdrop-filter:blur(16px) saturate(155%);
+            backdrop-filter:blur(16px) saturate(155%);
+            z-index:150;
+        }
+        #multiplayerPanel h3 { margin:0 34px 2px; text-align:center; color:#4ecca3; font-size:18px; letter-spacing:1px; }
+        #multiplayerPanel .mp-note { margin:0; color:#aebbd5; font-size:11px; line-height:1.45; text-align:center; }
+        #multiplayerPanel .mp-field { display:flex; flex-direction:column; gap:5px; }
+        #multiplayerPanel .mp-field label { color:#aebbd5; font-size:10px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; }
+        #multiplayerPanel input {
+            width:100%; box-sizing:border-box; padding:10px 11px; border-radius:8px;
+            border:1px solid rgba(130,190,255,.55); background:rgba(10,20,42,.58);
+            color:#fff; font:12px 'Segoe UI',sans-serif; outline:none;
+        }
+        #multiplayerPanel input:focus { border-color:#4ecca3; box-shadow:0 0 0 2px rgba(78,204,163,.16); }
+        .mp-actions { display:flex; gap:8px; }
+        .mp-actions button, .mp-main-btn {
+            flex:1; min-width:0; padding:10px 9px; border-radius:8px;
+            border:1px solid rgba(130,190,255,.52); background:rgba(22,36,71,.76);
+            color:#f4f8ff; font-size:11px; font-weight:800; cursor:pointer;
+            transition:background .15s, border-color .15s, transform .15s;
+        }
+        .mp-actions button:hover:not(:disabled), .mp-main-btn:hover:not(:disabled) {
+            background:rgba(31,64,104,.88); border-color:#4ecca3;
+        }
+        .mp-actions button:disabled, .mp-main-btn:disabled { opacity:.38; cursor:not-allowed; }
+        .mp-main-btn.primary { background:rgba(78,204,163,.88); color:#102b2b; border-color:rgba(150,255,220,.82); }
+        .mp-main-btn.danger { border-color:rgba(255,110,125,.6); color:#ffdce1; }
+        #mpStatus { min-height:16px; color:#aebbd5; font-size:11px; text-align:center; overflow-wrap:anywhere; }
+        #mpStatus.error { color:#ff9da8; }
+        #mpStatus.success { color:#78e8c2; }
+        #mpLobbyView { display:none; flex-direction:column; gap:10px; }
+        #mpRoomCode { text-align:center; font:800 22px monospace; letter-spacing:3px; color:#fff; text-shadow:0 0 14px rgba(78,204,163,.42); }
+        #mpPlayers { display:flex; flex-direction:column; gap:7px; max-height:210px; overflow-y:auto; }
+        .mp-player {
+            display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:9px;
+            border:1px solid rgba(160,210,255,.22); background:rgba(8,17,36,.34);
+        }
+        .mp-player-icon { width:24px; height:24px; flex:0 0 24px; border-radius:6px; box-shadow:0 0 10px currentColor; }
+        .mp-player-name { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:700; }
+        .mp-player-state { color:#aebbd5; font-size:10px; }
+        .mp-player-state.ready { color:#78e8c2; }
+        body.light-mode #multiplayerPanel {
+            color:#17233b; background:linear-gradient(145deg,rgba(235,245,255,.9),rgba(190,215,248,.78));
+            border-color:rgba(110,145,195,.76);
+        }
+        body.light-mode #multiplayerPanel .mp-note,
+        body.light-mode #multiplayerPanel .mp-field label,
+        body.light-mode #mpStatus,
+        body.light-mode .mp-player-state { color:#536987; }
+        body.light-mode #multiplayerPanel input { background:rgba(255,255,255,.72); color:#17233b; }
+        body.light-mode .mp-actions button, body.light-mode .mp-main-btn { background:rgba(215,230,251,.88); color:#243653; }
+        body.light-mode .mp-main-btn.primary { background:#a8e9d3; color:#123a31; }
+        body.light-mode .mp-player { background:rgba(255,255,255,.4); }
+        @media(max-width:520px) {
+            #multiplayerPanel { width:min(340px, calc(100% - 20px)); max-height:80vh; padding:20px 14px 15px; }
+        }
+
+        #hostControlsBtn {
+            display:none; position:absolute; top:12px; right:12px; z-index:28;
+            padding:9px 13px; border-radius:9px; color:#f4f8ff;
+            background:linear-gradient(145deg,rgba(28,39,66,.86),rgba(13,19,38,.76));
+            border:1px solid rgba(160,225,255,.68); border-top-color:rgba(255,255,255,.86);
+            box-shadow:0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22);
+            -webkit-backdrop-filter:blur(12px) saturate(150%); backdrop-filter:blur(12px) saturate(150%);
+            font-size:11px; font-weight:800; cursor:pointer;
+        }
+        #hostControlsBtn:hover { border-color:#4ecca3; }
+        #hostControlsPanel {
+            display:none; flex-direction:column; gap:10px; width:min(330px,calc(100% - 28px));
+            max-height:min(76vh,520px); box-sizing:border-box; overflow:auto;
+            background:linear-gradient(145deg,rgba(28,39,66,.72),rgba(13,19,38,.58));
+            border:1px solid rgba(160,225,255,.62); border-top-color:rgba(255,255,255,.84);
+            border-radius:16px; padding:22px 18px 18px; z-index:170;
+            box-shadow:0 18px 55px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.3);
+            -webkit-backdrop-filter:blur(16px) saturate(155%); backdrop-filter:blur(16px) saturate(155%);
+        }
+        .mp-heading-row { display:grid; grid-template-columns:minmax(112px,1fr) auto minmax(112px,1fr); align-items:center; min-height:34px; gap:6px; } .mp-heading-row h3 { margin:0; text-align:center; white-space:nowrap; } .mp-heading-spacer { display:block; } .mp-public-rooms-btn { justify-self:start; border:1px solid rgba(120,220,205,.55); border-radius:9px; padding:7px 9px; background:rgba(30,70,90,.42); color:#8cebd4; font-weight:800; font-size:10px; cursor:pointer; white-space:nowrap; }
+        .mp-visibility-field { display:flex; flex-direction:column; gap:7px; }
+        .mp-visibility-label { color:#aebbd5; font-size:11px; font-weight:800; letter-spacing:.5px; }
+        .mp-visibility-toggle { display:flex; gap:8px; }
+        .mp-visibility-toggle button { flex:1; border:1px solid rgba(130,190,255,.35); border-radius:9px; padding:10px; background:rgba(18,31,58,.72); color:#eaf2ff; font-weight:800; cursor:pointer; }
+        .mp-visibility-toggle button.selected { border-color:#4ecca3; background:rgba(43,191,163,.28); color:#9ff6df; }
+        #mpPublicRoomsList { display:flex; flex-direction:column; gap:8px; max-height:42vh; overflow:auto; }
+        .mp-public-room { border:1px solid rgba(130,190,255,.32); border-radius:10px; background:rgba(10,20,42,.48); padding:10px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .mp-public-room-info { min-width:0; display:flex; flex-direction:column; gap:3px; }
+        .mp-public-room-host { color:#f4f8ff; font-size:12px; font-weight:800; overflow-wrap:anywhere; }
+        .mp-public-room-meta { color:#aebbd5; font-size:10px; }
+        .mp-public-room button { border:1px solid rgba(120,220,190,.55); border-radius:8px; padding:8px 10px; background:rgba(43,191,163,.22); color:#baffea; font-weight:800; cursor:pointer; }
+        body.light-mode .mp-visibility-label, body.light-mode .mp-public-room-meta { color:#536987; }
+        body.light-mode .mp-visibility-toggle button, body.light-mode .mp-public-room { background:rgba(255,255,255,.55); color:#243653; }
+        body.light-mode .mp-public-room-host { color:#17233b; }
+        #hostControlsPanel h3 { margin:0 30px 2px; text-align:center; color:#4ecca3; font-size:17px; letter-spacing:1px; }
+        #hostControlsPanel .mp-note { margin:0; color:#aebbd5; font-size:11px; text-align:center; }
+        #hostRoomCode { text-align:center; font:800 25px monospace; letter-spacing:4px; color:#fff; }
+        #hostPlayerList { display:flex; flex-direction:column; gap:6px; max-height:170px; overflow:auto; }
+        .host-player-choice { width:100%; display:flex; justify-content:space-between; gap:8px; align-items:center;
+            padding:8px 10px; border-radius:8px; border:1px solid rgba(130,190,255,.38);
+            background:rgba(10,20,42,.5); color:#f4f8ff; font-size:11px; cursor:pointer; }
+        .host-player-choice.selected { border-color:#4ecca3; background:rgba(43,191,163,.18); }
+        .host-action-row { display:flex; gap:8px; }
+        .host-action-row button { flex:1; }
+        body.light-mode #hostControlsPanel { color:#17233b; background:linear-gradient(145deg,rgba(235,245,255,.9),rgba(190,215,248,.78)); border-color:rgba(110,145,195,.76); }
+        body.light-mode #hostControlsPanel .mp-note { color:#536987; }
+        body.light-mode #hostRoomCode { color:#17233b; }
+        body.light-mode .host-player-choice { background:rgba(255,255,255,.55); color:#243653; }
+        body.mobile-layout #hostControlsBtn { position:absolute !important; top:58px !important; left:12px !important; right:auto !important; }
+        body.mobile-layout.game-running #hostControlsBtn { display:block; }
+        body.mobile-layout:not(.game-running) #hostControlsBtn { display:none !important; }
+        body.mobile-layout #hostControlsPanel { max-height:70vh; }
+        body.light-mode #hostControlsBtn { color:#20324f; background:linear-gradient(145deg,rgba(235,245,255,.92),rgba(190,215,248,.82)); }
 
         .changelog-entry {
             padding: 7px 2px;
@@ -600,9 +730,10 @@
             <button id="changelogToggle" class="menu-btn" type="button" aria-expanded="false" aria-controls="changelogPanel" onclick="toggleChangelog()">Changelog</button>
             <button id="settingsBtn" class="menu-btn" onclick="openSettings()">Settings</button>
             <button id="customBtn" class="menu-btn" onclick="openCustomizer()">Customization</button>
+            <button id="multiplayerBtn" class="menu-btn" type="button" onclick="openMultiplayer()">Multiplayer</button>
             <button id="fullscreenBtn" class="menu-btn" onclick="toggleFullscreen()">Fullscreen</button>
         </nav>
-        <div id="versionText">V0.9.4</div>
+        <div id="versionText">V0.9.9</div>
         <button id="mobilePauseBtn" type="button" onclick="openPauseMenu()">Pause</button>
         <button id="mobileStartBtn" type="button" onclick="startRun()">Start</button>
         <div id="mobileControls" aria-label="Touch controls">
@@ -708,6 +839,76 @@
             <button class="img-style-btn btn-img-quit" style="padding: 10px; font-size: 12px;" onclick="closeSelector()">Exit Selector</button>
         </div>
 
+
+        <section id="multiplayerPanel" class="panel" aria-label="Multiplayer">
+            <button class="panel-close" type="button" aria-label="Close Multiplayer" onclick="closeMultiplayer()">×</button>
+            <div class="mp-heading-row"><button id="mpPublicRoomsBtn" class="mp-public-rooms-btn" type="button" onclick="openPublicRooms()">PUBLIC ROOMS</button><h3>MULTIPLAYER</h3><span class="mp-heading-spacer" aria-hidden="true"></span></div>
+            <p class="mp-note">Create a room or join friends using a 4-digit room code. Up to 6 players.</p>
+
+            <div id="mpConnectView" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="mp-visibility-field">
+                    <div class="mp-visibility-label">NEW ROOM VISIBILITY</div>
+                    <div class="mp-visibility-toggle">
+                        <button id="mpCreatePrivateBtn" type="button" class="selected" onclick="setCreateRoomVisibility('private')">PRIVATE</button>
+                        <button id="mpCreatePublicBtn" type="button" onclick="setCreateRoomVisibility('public')">PUBLIC</button>
+                    </div>
+                    <p class="mp-note">Private rooms are hidden from Public Rooms. Public rooms can be discovered by other players.</p>
+                </div>
+                <div class="mp-field">
+                    <label for="mpJoinCode">Room code</label>
+                    <input id="mpJoinCode" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit code">
+                </div>
+                <div class="mp-actions">
+                    <button class="mp-main-btn primary" type="button" onclick="createMultiplayerRoom()">CREATE ROOM</button>
+                    <button class="mp-main-btn" type="button" onclick="joinMultiplayerRoom()">JOIN ROOM</button>
+                </div>
+            </div>
+
+            <div id="mpPublicRoomsView" style="display:none; flex-direction:column; gap:10px;">
+                <button class="mp-main-btn" type="button" onclick="closePublicRooms()">BACK TO MULTIPLAYER</button>
+                <div class="mp-note">PUBLIC ROOMS</div>
+                <div id="mpPublicRoomsList" aria-live="polite"></div>
+                <button class="mp-main-btn" type="button" onclick="loadPublicRooms()">REFRESH</button>
+            </div>
+
+            <div id="mpLobbyView">
+                <div class="mp-note">ROOM CODE</div>
+                <div id="mpRoomCode">----</div>
+                <div id="mpPlayers" aria-live="polite"></div>
+                <div id="mpStatus" role="status" aria-live="polite">Waiting for players...</div>
+                <div class="mp-actions">
+                    <button id="mpReadyBtn" class="mp-main-btn primary" type="button" onclick="toggleMultiplayerReady()">READY</button>
+                    <button id="mpStartBtn" class="mp-main-btn" type="button" onclick="startMultiplayerLevel()" disabled>START LEVEL</button>
+                </div>
+                <button id="mpDisbandBtn" class="mp-main-btn danger" type="button" onclick="disbandMultiplayerRoom()" style="display:none;">DISBAND ROOM</button>
+                <button class="mp-main-btn" type="button" onclick="leaveMultiplayerRoom()">LEAVE ROOM</button>
+            </div>
+            <div id="mpStatusInitial" class="mp-note">Connecting to BLOCKZ multiplayer server automatically.</div>
+        </section>
+
+        <button id="hostControlsBtn" type="button" onclick="openHostControls()">HOST CONTROLS</button>
+        <section id="hostControlsPanel" class="panel" aria-label="Host Controls">
+            <button class="panel-close" type="button" aria-label="Close Host Controls" onclick="closeHostControls()">×</button>
+            <h3>HOST CONTROLS</h3>
+            <div class="mp-visibility-field">
+                <div class="mp-visibility-label">ROOM VISIBILITY</div>
+                <div class="mp-visibility-toggle">
+                    <button id="hostPrivateBtn" type="button" onclick="setHostRoomVisibility('private')">PRIVATE</button>
+                    <button id="hostPublicBtn" type="button" onclick="setHostRoomVisibility('public')">PUBLIC</button>
+                </div>
+                <p class="mp-note">Public rooms appear in the Public Rooms list. Private rooms do not.</p>
+            </div>
+            <p class="mp-note">ROOM CODE</p>
+            <div id="hostRoomCode">----</div>
+            <div class="mp-note">SELECT A PLAYER</div>
+            <div id="hostPlayerList"></div>
+            <div class="host-action-row">
+                <button class="mp-main-btn danger" type="button" onclick="hostRemoveSelectedPlayer('kick')">KICK</button>
+                <button class="mp-main-btn danger" type="button" onclick="hostRemoveSelectedPlayer('ban')">BAN</button>
+            </div>
+            <p id="hostControlStatus" class="mp-note" role="status" aria-live="polite"></p>
+        </section>
+
         <div id="settingsPanel" class="panel">
             <button class="panel-close" type="button" aria-label="Close Settings" onclick="closeSettings()">×</button>
             <h3 style="margin: 0 0 15px 0; color: #4ecca3; text-align: center; font-size: 18px; letter-spacing: 1px;">SETTINGS</h3>
@@ -760,6 +961,11 @@
             <h3>Blockz Changelog</h3>
             <p class="changelog-subtitle">Adds a Changelog for all the versions</p>
             <div class="changelog-entry"><strong>Versions from Latest to Oldest</strong></div>
+            <div class="changelog-entry"><strong>0.9.9</strong> - Polishing Blockz N Friends bugs and features.</div>
+            <div class="changelog-entry"><strong>0.9.8</strong> - Added DNS Settings for Blockz N Friends.</div>
+            <div class="changelog-entry"><strong>0.9.7</strong> - Fixed bugs for Blockz N Friends.</div>
+            <div class="changelog-entry"><strong>0.9.6</strong> - Added starting code for Blockz N Friends.</div>
+            <div class="changelog-entry"><strong>0.9.5</strong> - Added Bloom to ‘Shader’ Mode making colours softer and vibrant.</div>
             <div class="changelog-entry"><strong>0.9.4</strong> - Added Save Data, allowing BLOCKZ to remember your last selected character, colours, username and settings.</div>
             <div class="changelog-entry"><strong>0.9.3</strong> - Added moving hazards, fading platforms and 30 new character designs. Updated menus with a glossy transparent style and moved the Settings close button to the top-right.</div>
             <div class="changelog-entry"><strong>0.9.2</strong> - Added support for School locked Chromebooks and low end devices.</div>
@@ -851,12 +1057,433 @@ const selectorPanel = document.getElementById("selectorPanel");
 const selectorGrid = document.getElementById("selectorGrid");
 const hud = document.getElementById("hud");
 
+
+function multiplayerSetStatus(message, type = "") {
+    mpStatus.textContent = message;
+    mpStatus.className = type;
+}
+function closeAllHomePanels(except = "") {
+    if (except !== "custom") customPanel.style.display = "none";
+    if (except !== "pause") pausePanel.style.display = "none";
+    if (except !== "selector") selectorPanel.style.display = "none";
+    if (except !== "settings") settingsPanel.style.display = "none";
+    if (except !== "multiplayer") multiplayerPanel.style.display = "none";
+    if (except !== "host") hostControlsPanel.style.display = "none";
+    if (except !== "changelog") {
+        document.getElementById("changelogPanel").style.display = "none";
+        document.getElementById("changelogToggle").setAttribute("aria-expanded", "false");
+    }
+}
+function openMultiplayer() {
+    if (gameState !== "TITLE") return;
+    closeAllHomePanels("multiplayer");
+    mpPublicRoomsView.style.display = "none";
+    mpConnectView.style.display = multiplayerState.active ? "none" : "flex";
+    mpLobbyView.style.display = multiplayerState.active ? "flex" : "none";
+    mpStatusInitial.style.display = multiplayerState.active ? "none" : "block";
+    multiplayerPanel.style.display = "flex";
+    if (multiplayerState.active) renderMultiplayerPlayers();
+}
+function closeMultiplayer() {
+    multiplayerPanel.style.display = "none";
+}
+function getMultiplayerServer() {
+    return DEFAULT_MULTIPLAYER_SERVER.replace(/\/+$/, "");
+}
+let multiplayerCreateVisibility = "private";
+function setCreateRoomVisibility(visibility) {
+    multiplayerCreateVisibility = visibility === "public" ? "public" : "private";
+    document.getElementById("mpCreatePrivateBtn").classList.toggle("selected", multiplayerCreateVisibility === "private");
+    document.getElementById("mpCreatePublicBtn").classList.toggle("selected", multiplayerCreateVisibility === "public");
+}
+function setHostVisibilityButtons(visibility) {
+    const isPublic = visibility === "public";
+    document.getElementById("hostPrivateBtn").classList.toggle("selected", !isPublic);
+    document.getElementById("hostPublicBtn").classList.toggle("selected", isPublic);
+}
+function setHostRoomVisibility(visibility) {
+    if (!multiplayerState.isHost || !multiplayerState.active) return;
+    sendMultiplayerMessage({ type:"visibility", visibility:visibility === "public" ? "public" : "private" });
+    hostControlStatus.textContent = "Updating room visibility...";
+}
+function openPublicRooms() {
+    document.getElementById("mpPublicRoomsBtn").style.display = "none";
+    mpConnectView.style.display = "none";
+    mpPublicRoomsView.style.display = "flex";
+    loadPublicRooms();
+}
+function closePublicRooms() {
+    mpPublicRoomsView.style.display = "none";
+    document.getElementById("mpPublicRoomsBtn").style.display = "inline-block";
+    mpConnectView.style.display = "flex";
+}
+async function loadPublicRooms() {
+    const list = document.getElementById("mpPublicRoomsList");
+    list.replaceChildren();
+    const loading = document.createElement("p");
+    loading.className = "mp-note";
+    loading.textContent = "Loading public rooms...";
+    list.appendChild(loading);
+    try {
+        const response = await fetch(getMultiplayerServer() + "/public-rooms");
+        const data = await response.json();
+        if (!response.ok) {
+            if (response.status === 404) {
+                throw new Error("Public Rooms needs the updated Cloudflare Worker. Deploy the new Worker files, then refresh.");
+            }
+            throw new Error(data.error || "Could not load public rooms.");
+        }
+        list.replaceChildren();
+        const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+        if (!rooms.length) {
+            const empty = document.createElement("p");
+            empty.className = "mp-note";
+            empty.textContent = "No public rooms are available right now.";
+            list.appendChild(empty);
+            return;
+        }
+        rooms.forEach(room => {
+            const card = document.createElement("div");
+            card.className = "mp-public-room";
+            const info = document.createElement("div");
+            info.className = "mp-public-room-info";
+            const host = document.createElement("div");
+            host.className = "mp-public-room-host";
+            host.textContent = room.host || "Player's Room";
+            const meta = document.createElement("div");
+            meta.className = "mp-public-room-meta";
+            meta.textContent = "Code " + room.code + " · " + room.playerCount + "/" + (room.maxPlayers || 6) + " players";
+            info.append(host, meta);
+            const join = document.createElement("button");
+            join.type = "button";
+            join.textContent = "JOIN";
+            join.disabled = Number(room.playerCount) >= Number(room.maxPlayers || 6);
+            join.addEventListener("click", () => {
+                document.getElementById("mpJoinCode").value = room.code;
+                closePublicRooms();
+                joinMultiplayerRoom();
+            });
+            card.append(info, join);
+            list.appendChild(card);
+        });
+    } catch (error) {
+        list.replaceChildren();
+        const failed = document.createElement("p");
+        failed.className = "mp-note";
+        failed.textContent = error.message || "Could not load public rooms.";
+        list.appendChild(failed);
+    }
+}
+async function createMultiplayerRoom() {
+    multiplayerSetStatus("Creating room...");
+    try {
+        const response = await fetch(getMultiplayerServer() + "/create", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({visibility:multiplayerCreateVisibility})
+        });
+        const data = await response.json();
+        if (!response.ok || !data.code) throw new Error(data.error || "Could not create a room.");
+        connectMultiplayerRoom(data.code, true);
+    } catch (error) {
+        multiplayerSetStatus(error.message || "Could not reach the multiplayer server.", "error");
+    }
+}
+async function joinMultiplayerRoom() {
+    const code = document.getElementById("mpJoinCode").value.trim();
+    if (!/^\\d{4}$/.test(code)) {
+        mpStatusInitial.textContent = "Room codes must be exactly 4 digits.";
+        mpStatusInitial.style.color = "#ff9da8";
+        return;
+    }
+    connectMultiplayerRoom(code, false);
+}
+function connectMultiplayerRoom(code, creating) {
+    if (multiplayerSocket) {
+        try { multiplayerSocket.close(); } catch (_) {}
+    }
+    const server = getMultiplayerServer();
+    const socketUrl = server.replace(/^https:/i, "wss:") + "/room/" + code;
+    multiplayerSetStatus("Connecting to room " + code + "...");
+    const socket = new WebSocket(socketUrl);
+    multiplayerSocket = socket;
+    socket.addEventListener("open", () => {
+        const joinData = {
+            type:"join", creating:!!creating, clientId:getMultiplayerClientId(),
+            player:{
+                username:player.username || "Player",
+                color:player.color || "#4ecca3",
+                textColor:player.textColor || "#ffffff",
+                shape:player.shape || "Cube"
+            }
+        };
+        socket.send(JSON.stringify(joinData));
+    });
+    socket.addEventListener("message", event => {
+        let message;
+        try { message = JSON.parse(event.data); } catch (_) { return; }
+        handleMultiplayerMessage(message);
+    });
+    socket.addEventListener("error", () => {
+        multiplayerSetStatus("Could not connect. Check the Worker URL and room code.", "error");
+    });
+    socket.addEventListener("close", () => {
+        if (multiplayerState.disconnecting) return;
+        if (multiplayerState.active) {
+            multiplayerState.active = false;
+            multiplayerState.players = [];
+            mpConnectView.style.display = "flex";
+            mpLobbyView.style.display = "none";
+            mpStatusInitial.style.display = "block";
+            mpStatusInitial.textContent = "Disconnected from the room.";
+            multiplayerSetStatus("Disconnected.", "error");
+        }
+    });
+}
+function handleMultiplayerMessage(message) {
+    if (message.type === "joined") {
+        multiplayerState.active = true;
+        multiplayerState.roomCode = message.code;
+        multiplayerState.playerId = message.playerId;
+        multiplayerState.isHost = !!message.isHost;
+        multiplayerState.visibility = message.visibility === "public" ? "public" : "private";
+        multiplayerState.ready = false;
+        multiplayerState.players = message.players || [];
+        multiplayerState.remotePlayers = [];
+        multiplayerPanel.style.display = "flex";
+        mpConnectView.style.display = "none";
+        mpPublicRoomsView.style.display = "none";
+        document.getElementById("mpPublicRoomsBtn").style.display = "none";
+        mpLobbyView.style.display = "flex";
+        mpStatusInitial.style.display = "none";
+        renderMultiplayerPlayers();
+        syncHostControls();
+        multiplayerSetStatus(multiplayerState.isHost ? "You are the host. Waiting for players." : "Connected. Set yourself to Ready when you're ready.");
+    } else if (message.type === "visibility") {
+        multiplayerState.visibility = message.visibility === "public" ? "public" : "private";
+        setHostVisibilityButtons(multiplayerState.visibility);
+        if (hostControlStatus) hostControlStatus.textContent = "Room is now " + multiplayerState.visibility + ".";
+    } else if (message.type === "players") {
+        const previous = multiplayerState.players || [];
+        const next = message.players || [];
+        if (multiplayerState.active) {
+            const previousIds = new Set(previous.map(entry => entry.id));
+            const nextIds = new Set(next.map(entry => entry.id));
+            next.filter(entry => !previousIds.has(entry.id) && entry.id !== multiplayerState.playerId)
+                .forEach(() => showGameNotification("Player Has Joined The Game."));
+            previous.filter(entry => !nextIds.has(entry.id) && entry.id !== multiplayerState.playerId)
+                .forEach(() => showGameNotification("Player Has Left The Game."));
+        }
+        multiplayerState.players = next;
+        const ownEntry = next.find(entry => entry.id === multiplayerState.playerId);
+        if (ownEntry) multiplayerState.isHost = !!ownEntry.isHost;
+        renderMultiplayerPlayers();
+        syncHostControls();
+    } else if (message.type === "positions" || message.type === "player_positions") {
+        multiplayerState.remotePlayers = (message.players || []).filter(entry => entry.id !== multiplayerState.playerId);
+    } else if (message.type === "position") {
+        const entry = message.player || message;
+        if (entry.id && entry.id !== multiplayerState.playerId) {
+            const old = multiplayerState.remotePlayers.filter(p => p.id !== entry.id);
+            old.push(entry);
+            multiplayerState.remotePlayers = old;
+        }
+    } else if (message.type === "error") {
+        multiplayerSetStatus(message.message || "Multiplayer error.", "error");
+        if (hostControlStatus) hostControlStatus.textContent = message.message || "Multiplayer error.";
+    } else if (message.type === "host") {
+        multiplayerState.isHost = !!message.isHost;
+        renderMultiplayerPlayers();
+        syncHostControls();
+    } else if (message.type === "started") {
+        multiplayerState.selectedLevel = Number(message.levelIndex) || 0;
+        multiplayerState.startedAt = Number(message.startedAt) || Date.now();
+        multiplayerPanel.style.display = "none";
+        closeHostControls();
+        beginMultiplayerLevel(multiplayerState.selectedLevel, multiplayerState.startedAt);
+    } else if (message.type === "room_code") {
+        multiplayerState.roomCode = String(message.code || multiplayerState.roomCode);
+        hostRoomCode.textContent = multiplayerState.roomCode;
+        mpRoomCode.textContent = multiplayerState.roomCode;
+        if (hostControlStatus) hostControlStatus.textContent = "Room code updated. Existing players remain connected.";
+    } else if (message.type === "kicked") {
+        showGameNotification("You have been kicked from the game.");
+        leaveMultiplayerRoom();
+        returnToTitle();
+    } else if (message.type === "banned") {
+        showGameNotification("You have been banned from the game.");
+        leaveMultiplayerRoom();
+        returnToTitle();
+    } else if (message.type === "room_closed") {
+        leaveMultiplayerRoom(false);
+        multiplayerPanel.style.display = "none";
+        returnToTitle();
+    }
+}
+function renderMultiplayerPlayers() {
+    mpRoomCode.textContent = multiplayerState.roomCode || "----";
+    mpPlayers.innerHTML = "";
+    multiplayerState.players.forEach(entry => {
+        const row = document.createElement("div");
+        row.className = "mp-player";
+        const icon = document.createElement("span");
+        icon.className = "mp-player-icon";
+        icon.style.background = entry.color || "#4ecca3";
+        icon.style.color = entry.color || "#4ecca3";
+        const name = document.createElement("span");
+        name.className = "mp-player-name";
+        name.textContent = (entry.username || "Player") + (entry.isHost ? " (Host)" : "");
+        const state = document.createElement("span");
+        state.className = "mp-player-state" + (entry.ready ? " ready" : "");
+        state.textContent = entry.ready ? "READY" : "NOT READY";
+        row.append(icon, name, state);
+        mpPlayers.appendChild(row);
+    });
+    mpReadyBtn.textContent = multiplayerState.ready ? "UNREADY" : "READY";
+    mpStartBtn.disabled = !multiplayerState.isHost ||
+        multiplayerState.players.length < 1 ||
+        !multiplayerState.players.every(entry => entry.ready);
+    mpStartBtn.title = mpStartBtn.disabled
+        ? (multiplayerState.isHost ? "Everyone must be ready first." : "Only the host can start.")
+        : "Choose a level to start.";
+    mpDisbandBtn.style.display = multiplayerState.isHost ? "block" : "none";
+}
+function syncHostControls() {
+    const canShow = multiplayerState.active && multiplayerState.isHost && gameState === "PLAYING";
+    hostControlsBtn.style.display = canShow ? "block" : "none";
+    hostRoomCode.textContent = multiplayerState.roomCode || "----";
+    setHostVisibilityButtons(multiplayerState.visibility || "private");
+    renderHostPlayerChoices();
+    if (!multiplayerState.isHost && hostControlsPanel.style.display === "flex") closeHostControls();
+}
+function renderHostPlayerChoices() {
+    if (!hostPlayerList) return;
+    hostPlayerList.innerHTML = "";
+    multiplayerState.players.filter(entry => entry.id !== multiplayerState.playerId).forEach(entry => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "host-player-choice" + (multiplayerState.selectedPlayerId === entry.id ? " selected" : "");
+        const label = document.createElement("span");
+        label.textContent = entry.username || "Player";
+        const state = document.createElement("span");
+        state.textContent = entry.isHost ? "HOST" : (entry.ready ? "READY" : "NOT READY");
+        button.append(label, state);
+        button.addEventListener("click", () => {
+            multiplayerState.selectedPlayerId = entry.id;
+            renderHostPlayerChoices();
+        });
+        hostPlayerList.appendChild(button);
+    });
+    if (!hostPlayerList.children.length) {
+        const note = document.createElement("p");
+        note.className = "mp-note";
+        note.textContent = "No other players are in the room yet.";
+        hostPlayerList.appendChild(note);
+    }
+}
+function openHostControls() {
+    if (!multiplayerState.active || !multiplayerState.isHost || gameState !== "PLAYING") return;
+    closeAllHomePanels("host");
+    hostRoomCode.textContent = multiplayerState.roomCode || "----";
+    setHostVisibilityButtons(multiplayerState.visibility || "private");
+    hostControlStatus.textContent = "";
+    renderHostPlayerChoices();
+    hostControlsPanel.style.display = "flex";
+}
+function closeHostControls() {
+    hostControlsPanel.style.display = "none";
+}
+function hostRemoveSelectedPlayer(action) {
+    if (!multiplayerState.isHost || !multiplayerState.selectedPlayerId) {
+        hostControlStatus.textContent = "Select a player first.";
+        return;
+    }
+    const target = multiplayerState.players.find(entry => entry.id === multiplayerState.selectedPlayerId);
+    if (!target || target.isHost) {
+        hostControlStatus.textContent = "The host cannot remove themselves.";
+        return;
+    }
+    sendMultiplayerMessage({
+        type:action,
+        playerId:target.id,
+        clientId:target.clientId || target.persistentId || ""
+    });
+    hostControlStatus.textContent = action === "ban"
+        ? "Ban request sent to the room server."
+        : "Kick request sent to the room server.";
+    multiplayerState.selectedPlayerId = "";
+}
+function sendMultiplayerMessage(message) {
+    if (!multiplayerSocket || multiplayerSocket.readyState !== WebSocket.OPEN) {
+        multiplayerSetStatus("Not connected to a room.", "error");
+        return false;
+    }
+    multiplayerSocket.send(JSON.stringify(message));
+    return true;
+}
+function toggleMultiplayerReady() {
+    if (!multiplayerState.active) return;
+    multiplayerState.ready = !multiplayerState.ready;
+    sendMultiplayerMessage({type:"ready", ready:multiplayerState.ready});
+    renderMultiplayerPlayers();
+}
+function startMultiplayerLevel() {
+    if (!multiplayerState.isHost || mpStartBtn.disabled) return;
+    multiplayerPanel.style.display = "none";
+    openSelector();
+}
+function beginMultiplayerLevel(levelIndex, synchronizedStartTime = Date.now()) {
+    const idx = Math.max(0, Math.min(levels.length - 1, Number(levelIndex) || 0));
+    resetJumpReminder();
+    currentLevel = idx;
+    deathCount = 0;
+    gameState = "PLAYING";
+    isPaused = false;
+    applyMobileLayout();
+    lastActivityAt = Date.now();
+    timerStarted = true;
+    startTime = Number(synchronizedStartTime) || Date.now();
+    loadLevel(currentLevel);
+    levelStartTime = startTime;
+    scheduleInactivityPause();
+    syncHostControls();
+}
+function leaveMultiplayerRoom(closeSocket = true) {
+    multiplayerState.disconnecting = true;
+    if (multiplayerSocket && closeSocket) {
+        try { multiplayerSocket.close(); } catch (_) {}
+    }
+    multiplayerSocket = null;
+    multiplayerState.active = false;
+    multiplayerState.roomCode = "";
+    multiplayerState.playerId = "";
+    multiplayerState.isHost = false;
+    multiplayerState.ready = false;
+    multiplayerState.visibility = "private";
+    multiplayerState.players = [];
+    multiplayerState.remotePlayers = [];
+    multiplayerState.selectedPlayerId = "";
+    multiplayerState.startedAt = 0;
+    multiplayerState.disconnecting = false;
+    closeHostControls();
+    mpConnectView.style.display = "flex";
+    mpPublicRoomsView.style.display = "none";
+    document.getElementById("mpPublicRoomsBtn").style.display = "inline-block";
+    mpLobbyView.style.display = "none";
+    mpStatusInitial.style.display = "block";
+}
+function disbandMultiplayerRoom() {
+    if (!multiplayerState.isHost) return;
+    sendMultiplayerMessage({type:"disband"});
+}
+
 function toggleChangelog() {
     const panel = document.getElementById("changelogPanel");
     const button = document.getElementById("changelogToggle");
-    const isHomeScreen = gameState === "TITLE" && customPanel.style.display !== "grid" && selectorPanel.style.display !== "flex" && settingsPanel.style.display !== "flex";
+    const isHomeScreen = gameState === "TITLE" && customPanel.style.display !== "grid" && selectorPanel.style.display !== "flex" && settingsPanel.style.display !== "flex" && multiplayerPanel.style.display !== "flex";
     if (!isHomeScreen) return;
     const isOpen = panel.style.display === "block";
+    if (!isOpen) closeAllHomePanels("changelog");
     panel.style.display = isOpen ? "none" : "block";
     button.setAttribute("aria-expanded", String(!isOpen));
 }
@@ -870,6 +1497,41 @@ const shaderCanvas = document.getElementById("shaderCanvas");
 const settingsPanel = document.getElementById("settingsPanel");
 const modeShaderBtn = document.getElementById("modeShaderBtn");
 const modeNormalBtn = document.getElementById("modeNormalBtn");
+
+const multiplayerPanel = document.getElementById("multiplayerPanel");
+const mpConnectView = document.getElementById("mpConnectView");
+const mpPublicRoomsView = document.getElementById("mpPublicRoomsView");
+const mpLobbyView = document.getElementById("mpLobbyView");
+const mpStatus = document.getElementById("mpStatus");
+const mpStatusInitial = document.getElementById("mpStatusInitial");
+const mpPlayers = document.getElementById("mpPlayers");
+const mpRoomCode = document.getElementById("mpRoomCode");
+const mpReadyBtn = document.getElementById("mpReadyBtn");
+const mpStartBtn = document.getElementById("mpStartBtn");
+const mpDisbandBtn = document.getElementById("mpDisbandBtn");
+const hostControlsBtn = document.getElementById("hostControlsBtn");
+const hostControlsPanel = document.getElementById("hostControlsPanel");
+const hostRoomCode = document.getElementById("hostRoomCode");
+const hostPlayerList = document.getElementById("hostPlayerList");
+const hostControlStatus = document.getElementById("hostControlStatus");
+const DEFAULT_MULTIPLAYER_SERVER = "https://blockz-multiplayer.blockz-multiplayer.workers.dev";
+let multiplayerSocket = null;
+const MULTIPLAYER_CLIENT_ID_KEY = "blockz_multiplayer_client_id";
+function getMultiplayerClientId() {
+    let id = localStorage.getItem(MULTIPLAYER_CLIENT_ID_KEY);
+    if (!id) {
+        id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() :
+            "bz-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+        localStorage.setItem(MULTIPLAYER_CLIENT_ID_KEY, id);
+    }
+    return id;
+}
+let multiplayerState = {
+    active:false, roomCode:"", playerId:"", isHost:false, ready:false, visibility:"private",
+    players:[], remotePlayers:[], selectedLevel:0, disconnecting:false,
+    selectedPlayerId:"", lastPositionSentAt:0, startedAt:0
+};
+
 
 const levelDisplay = document.getElementById("levelDisplay");
 const timerDisplay = document.getElementById("timerDisplay");
@@ -1545,7 +2207,8 @@ function updateLivePreview() {
 }
 
 function openCustomizer() {
-    customPanel.style.display = "grid"; selectorPanel.style.display = "none"; pausePanel.style.display = "none"; settingsPanel.style.display = "none";
+    closeAllHomePanels("custom");
+    customPanel.style.display = "grid";
     document.getElementById("usernameInput").value = player.username;
     document.getElementById("colorInput").value = player.color;
     document.getElementById("textColorInput").value = player.textColor || "#ffffff";
@@ -1559,12 +2222,13 @@ function saveCustomizer() {
     player.textColor = document.getElementById("textColorInput").value;
     player.shape = document.getElementById("shapeSelect").value;
     savePlayerProfile();
+    if (multiplayerState.active) sendMultiplayerMessage({type:"profile", player:{username:player.username,color:player.color,textColor:player.textColor,shape:player.shape}});
     customPanel.style.display = "none"; customBtn.blur();
 }
 
 function openSelector() {
     selectorGrid.innerHTML = "";
-    customPanel.style.display = "none"; pausePanel.style.display = "none"; settingsPanel.style.display = "none";
+    closeAllHomePanels("selector");
 
     levels.forEach((lvl, idx) => {
         const node = document.createElement("button");
@@ -1580,6 +2244,12 @@ function openSelector() {
         node.appendChild(label); node.appendChild(score);
         node.onclick = () => {
             selectorPanel.style.display = "none";
+            if (multiplayerState.active) {
+                if (multiplayerState.isHost) {
+                    sendMultiplayerMessage({type:"start", levelIndex:idx});
+                }
+                return;
+            }
             currentLevel = idx;
             deathCount = 0;
             gameState = "PLAYING";
@@ -1739,7 +2409,7 @@ function setRenderMode(mode) {
 }
 
 function openSettings() {
-    customPanel.style.display = "none"; pausePanel.style.display = "none"; selectorPanel.style.display = "none";
+    closeAllHomePanels("settings");
     syncSettingsUI();
     syncMovPlatExUI();
     settingsPanel.style.display = "flex";
@@ -1754,6 +2424,7 @@ function openPauseMenu() {
     mobileKeys = { left:false, right:false, jump:false };
     document.querySelectorAll("[data-mobile-action]").forEach(button => button.classList.remove("pressed"));
     pausePanel.style.display = "flex";
+    closeHostControls();
 }
 
 function closePauseMenu() {
@@ -1769,11 +2440,14 @@ function closePauseMenu() {
 
 function returnToTitle() {
     clearInactivityPauseTimer();
+    if (multiplayerState.active) leaveMultiplayerRoom();
+    multiplayerPanel.style.display = "none";
     isPaused = false; gameState = "TITLE"; currentLevel = 0;
     mobileKeys = { left:false, right:false, jump:false };
     applyMobileLayout();
     pausePanel.style.display = "none"; customPanel.style.display = "none";
     selectorPanel.style.display = "none"; settingsPanel.style.display = "none";
+    hostControlsPanel.style.display = "none";
     levelDisplay.innerText = `LEVEL: 1 / 40`;
     timerDisplay.innerText = `TIME: 0.00s`;
     deathDisplay.innerText = `DEATHS - 0`;
@@ -1868,6 +2542,9 @@ window.addEventListener("keydown", (e) => {
     keys[e.code] = true;
     if (e.code === keybinds.close) {
         customPanel.style.display = "none"; selectorPanel.style.display = "none"; settingsPanel.style.display = "none";
+        multiplayerPanel.style.display = "none"; hostControlsPanel.style.display = "none";
+        document.getElementById("changelogPanel").style.display = "none";
+        document.getElementById("changelogToggle").setAttribute("aria-expanded", "false");
         customBtn.blur();
         if (isPaused) closePauseMenu();
     }
@@ -1886,6 +2563,37 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+const gameNotificationQueue = [];
+let gameNotificationShowing = false;
+function showGameNotification(message) {
+    gameNotificationQueue.push(String(message));
+    if (gameNotificationShowing) return;
+    gameNotificationShowing = true;
+    const reminder = document.getElementById("jumpReminder");
+    const label = reminder && reminder.querySelector("span");
+    const displayNext = () => {
+        if (!gameNotificationQueue.length) {
+            gameNotificationShowing = false;
+            if (label) label.textContent = "Remember to jump!";
+            return;
+        }
+        const text = gameNotificationQueue.shift();
+        if (label) label.textContent = text;
+        reminder.classList.remove("hide", "show");
+        void reminder.offsetWidth;
+        reminder.classList.add("show");
+        setTimeout(() => {
+            reminder.classList.remove("show");
+            reminder.classList.add("hide");
+            setTimeout(() => {
+                reminder.classList.remove("hide");
+                displayNext();
+            }, 360);
+        }, 2600);
+    };
+    displayNext();
+}
 
 function showJumpReminder() {
     const reminder = document.getElementById("jumpReminder");
@@ -1943,6 +2651,20 @@ function loadLevel(index) {
     if (camera.x > lvl.width - canvas.width) camera.x = lvl.width - canvas.width;
 }
 
+function sendMultiplayerPosition() {
+    if (!multiplayerState.active || gameState !== "PLAYING" || !multiplayerSocket || multiplayerSocket.readyState !== WebSocket.OPEN) return;
+    const now = Date.now();
+    if (now - multiplayerState.lastPositionSentAt < 80) return;
+    multiplayerState.lastPositionSentAt = now;
+    sendMultiplayerMessage({
+        type:"position",
+        levelIndex:currentLevel,
+        x:player.x, y:player.y, lookRight:player.lookRight,
+        username:player.username, color:player.color, textColor:player.textColor,
+        shape:player.shape
+    });
+}
+
 function update() {
     bgHue = (bgHue + 0.25) % 360;
     shaderShock = shaderShock > 0.001 ? shaderShock * 0.90 : 0;
@@ -1958,21 +2680,17 @@ function update() {
         hud.style.display = "none";
     }
 
-    if (gameState === "TITLE" && customPanel.style.display !== "grid" && selectorPanel.style.display !== "flex" && settingsPanel.style.display !== "flex") {
-        customBtn.style.display = "block";
-        fullscreenBtn.style.display = "block";
-        settingsBtn.style.display = "block";
-        versionText.style.display = "block";
-        document.getElementById("changelogToggle").style.display = "block";
-    } else {
-        customBtn.style.display = "none";
-        fullscreenBtn.style.display = "none";
-        settingsBtn.style.display = "none";
-        versionText.style.display = "none";
-        document.getElementById("changelogToggle").style.display = "none";
+    const anyHomePanelOpen = customPanel.style.display === "grid" ||
+        selectorPanel.style.display === "flex" || settingsPanel.style.display === "flex" ||
+        multiplayerPanel.style.display === "flex" || hostControlsPanel.style.display === "flex";
+    const showHomeMenu = gameState === "TITLE" && !anyHomePanelOpen;
+    document.getElementById("homeMenuButtons").style.display = showHomeMenu ? "block" : "none";
+    versionText.style.display = showHomeMenu ? "block" : "none";
+    if (!showHomeMenu) {
         document.getElementById("changelogPanel").style.display = "none";
         document.getElementById("changelogToggle").setAttribute("aria-expanded", "false");
     }
+    hostControlsBtn.style.display = (multiplayerState.active && multiplayerState.isHost && gameState === "PLAYING") ? "block" : "none";
 
     for (let block of bgBlocks) {
         block.x -= block.speed;
@@ -2016,18 +2734,41 @@ function update() {
     if (gameState === "PLAYING" && !isPaused) {
         const lvl = levels[currentLevel];
         for (const hazard of (lvl.hazards || [])) hazard.x = hazard.baseX + Math.sin(performance.now()*hazard.speed+hazard.phase)*hazard.range;
+        const platformFadeNow = performance.now();
         for (const platform of lvl.platforms) {
             if (!platform.fadeDelay) continue;
-            if (standingPlatform === platform && player.grounded) {
-                platform.fadeElapsed = Math.min(platform.fadeDelay, (platform.fadeElapsed || 0) + 1/60);
-                if (platform.fadeElapsed >= platform.fadeDelay) platform.fadedOut = true;
+
+            // Stay fully hidden for 3 seconds, then restore the platform.
+            if (platform.fadedOut) {
+                if (platformFadeNow >= (platform.respawnAt || 0)) {
+                    platform.fadedOut = false;
+                    platform.fadeElapsed = 0;
+                    platform.respawnAt = 0;
+                }
+                continue;
             }
-            if (platform.fadedOut && standingPlatform !== platform) { platform.fadeElapsed=0; platform.fadedOut=false; }
+
+            // Fade while the player is standing on the platform.
+            if (standingPlatform === platform && player.grounded) {
+                platform.fadeElapsed = Math.min(
+                    platform.fadeDelay,
+                    (platform.fadeElapsed || 0) + 1/60
+                );
+                if (platform.fadeElapsed >= platform.fadeDelay) {
+                    platform.fadedOut = true;
+                    platform.respawnAt = platformFadeNow + 3000;
+                }
+            }
         }
         if (Date.now() > levelFreezeUntil) {
             const moveLeft = (keybinds.left && keys[keybinds.left]) || mobileKeys.left;
             const moveRight = (keybinds.right && keys[keybinds.right]) || mobileKeys.right;
             const jumpRequested = player.grounded && ((keybinds.jump && keys[keybinds.jump]) || mobileKeys.jump);
+            if (!timerStarted && multiplayerState.active) {
+                timerStarted = true;
+                startTime = multiplayerState.startedAt || Date.now();
+                levelStartTime = startTime;
+            }
             if (!timerStarted && (moveLeft || moveRight || jumpRequested)) {
                 timerStarted = true;
                 startTime = Date.now();
@@ -2155,6 +2896,7 @@ function update() {
         if (camera.targetX < 0) camera.targetX = 0;
         if (camera.targetX > lvl.width - canvas.width) camera.targetX = lvl.width - canvas.width;
         camera.x += (camera.targetX - camera.x) * camera.lerpFactor;
+        sendMultiplayerPosition();
     }
 }
 
@@ -2162,8 +2904,11 @@ function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (let block of bgBlocks) {
         ctx.save();
-        if (shadersEnabled) { ctx.shadowColor = `hsla(${(bgHue + block.hueOffset) % 360}, 100%, 68%, 0.72)`; ctx.shadowBlur = 13; }
-        ctx.fillStyle = `hsla(${(bgHue + block.hueOffset) % 360}, 96%, 62%, ${block.alpha})`;
+        if (shadersEnabled) {
+            ctx.shadowColor = `hsla(${(bgHue + block.hueOffset) % 360}, 100%, 72%, 0.82)`;
+            ctx.shadowBlur = 23;
+        }
+        ctx.fillStyle = `hsla(${(bgHue + block.hueOffset) % 360}, 100%, 66%, ${block.alpha})`;
         ctx.fillRect(block.x, block.y, block.width, block.height);
         ctx.restore();
     }
@@ -2372,6 +3117,19 @@ function draw() {
             }
         }
 
+        for (const remote of multiplayerState.remotePlayers) {
+            if (Number(remote.levelIndex) !== currentLevel || !Number.isFinite(Number(remote.x)) || !Number.isFinite(Number(remote.y))) continue;
+            const remoteColor = remote.color || "#4ecca3";
+            ctx.save();
+            ctx.translate(Number(remote.x) + player.width / 2, Number(remote.y) + player.height);
+            drawPlayerShape(ctx, remote.shape || "Cube", player.width, player.height, remoteColor, remote.lookRight !== false);
+            ctx.restore();
+            ctx.textAlign = "center";
+            ctx.font = "bold 11px 'Segoe UI'";
+            ctx.fillStyle = remote.textColor || "#ffffff";
+            ctx.fillText(remote.username || "Player", Number(remote.x) + player.width / 2, Number(remote.y) - 10);
+        }
+
         ctx.save();
         ctx.translate(player.x + player.width / 2, player.y + player.height);
         ctx.scale(player.scaleX, player.scaleY);
@@ -2428,7 +3186,7 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform float uShock;
 
-// Wider multi-sample glow makes bright platforms, particles and the player bloom.
+// Soft, wide bloom gently blends bright platforms, particles and the player into nearby colours.
 vec3 bloomBlur(vec2 uv, vec2 texel) {
     vec3 glow = vec3(0.0);
     float total = 0.0;
@@ -2437,7 +3195,7 @@ vec3 bloomBlur(vec2 uv, vec2 texel) {
             vec2 offset = vec2(float(x), float(y)) * texel * 2.0;
             vec3 sampleColor = texture2D(uTex, uv + offset).rgb;
             float weight = 1.0 / (1.0 + float(x*x + y*y));
-            glow += max(sampleColor - vec3(0.34), vec3(0.0)) * weight;
+            glow += max(sampleColor - vec3(0.27), vec3(0.0)) * weight;
             total += weight;
         }
     }
@@ -2458,16 +3216,16 @@ void main() {
 
     // Neon bloom with a cyan/magenta tint.
     vec3 glow = bloomBlur(vUv, texel);
-    color += glow * vec3(1.05, 1.16, 1.30) * 0.95;
+    color += glow * vec3(1.10, 1.16, 1.22) * 0.72;
 
     float luminance = dot(color, vec3(0.299, 0.587, 0.114));
-    color = mix(vec3(luminance), color, 1.18);
-    color = (color - 0.035) * 1.08 + 0.035;
+    color = mix(vec3(luminance), color, 1.22);
+    color = (color - 0.025) * 1.045 + 0.025;
 
     // A gentle vignette keeps the neon look; scanlines and grain are omitted
     // so the full scene stays smooth rather than looking pixelated.
     float vignette = smoothstep(0.78, 0.18, dist);
-    color *= mix(0.78, 1.0, vignette);
+    color *= mix(0.84, 1.0, vignette);
     color += vec3(0.08, 0.22, 0.30) * uShock * 0.10;
     gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }`;;
