@@ -745,7 +745,7 @@
             <h3 style="margin: 0 0 5px 0; color: #4ecca3;">Edit Chatacter Color And More!</h3>
             <div class="form-group">
                 <label>Username</label>
-                <input type="text" id="usernameInput" maxlength="12" oninput="updateLivePreview()">
+                <input type="text" id="usernameInput" maxlength="25" oninput="updateLivePreview()">
             </div>
             <div class="form-group">
                 <label>Cube Color</label>
@@ -1575,7 +1575,7 @@ function loadPlayerProfile() {
         if (!saved || typeof saved !== "object") return;
 
         if (typeof saved.username === "string") {
-            player.username = saved.username.slice(0, 12) || "Player";
+            player.username = saved.username.slice(0, 25) || "Player";
         }
         if (typeof saved.color === "string" && /^#[0-9a-f]{6}$/i.test(saved.color)) {
             player.color = saved.color;
@@ -3346,5 +3346,3 @@ gameLoop();
 </script>
 </body>
 </html>
-
-
