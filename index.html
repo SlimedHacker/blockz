@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BLOCKZ V0.9.9</title>
+    <title>BLOCKZ V1.0.3</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3Cfilter id='g' x='-60%25' y='-60%25' width='220%25' height='220%25'%3E%3CfeGaussianBlur stdDeviation='2.2' result='b'/%3E%3CfeMerge%3E%3CfeMergeNode in='b'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M32 5 57 19.5 32 34 7 19.5Z' fill='%23ff4fd8' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M7 19.5 32 34 32 61 7 46.5Z' fill='%2300eaff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M57 19.5 32 34 32 61 57 46.5Z' fill='%237d5cff' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/%3E%3Cpath d='M32 5 32 34' stroke='%23fff' stroke-opacity='.85' stroke-width='1.2'/%3E%3Cpath d='M7 19.5 32 34 57 19.5' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='1.2'/%3E%3C/svg%3E">
     <style>
         body {
@@ -733,7 +733,7 @@
             <button id="multiplayerBtn" class="menu-btn" type="button" onclick="openMultiplayer()">Multiplayer</button>
             <button id="fullscreenBtn" class="menu-btn" onclick="toggleFullscreen()">Fullscreen</button>
         </nav>
-        <div id="versionText">V0.9.9</div>
+        <div id="versionText">V1.0.3</div>
         <button id="mobilePauseBtn" type="button" onclick="openPauseMenu()">Pause</button>
         <button id="mobileStartBtn" type="button" onclick="startRun()">Start</button>
         <div id="mobileControls" aria-label="Touch controls">
@@ -961,6 +961,10 @@
             <h3>Blockz Changelog</h3>
             <p class="changelog-subtitle">Adds a Changelog for all the versions</p>
             <div class="changelog-entry"><strong>Versions from Latest to Oldest</strong></div>
+            <div class="changelog-entry"><strong>1.0.3</strong> - Added function so players can rejoin the last game if kicked but not if banned.</div>
+            <div class="changelog-entry"><strong>1.0.2</strong> - Fixed issue where it changed to default Cube for other players in Multiplayer.</div>
+<div class="changelog-entry"><strong>1.0.1</strong> - Fixed an issue with the disappearing platforms where it wouldn’t work in Multiplayer.</div>
+            <div class="changelog-entry"><strong>1.0.0</strong> - Fixed Bugs and FULLY released Blockz N Friends.</div>
             <div class="changelog-entry"><strong>0.9.9</strong> - Polishing Blockz N Friends bugs and features.</div>
             <div class="changelog-entry"><strong>0.9.8</strong> - Added DNS Settings for Blockz N Friends.</div>
             <div class="changelog-entry"><strong>0.9.7</strong> - Fixed bugs for Blockz N Friends.</div>
@@ -1061,6 +1065,10 @@ const hud = document.getElementById("hud");
 function multiplayerSetStatus(message, type = "") {
     mpStatus.textContent = message;
     mpStatus.className = type;
+    if (mpConnectView && mpConnectView.style.display !== "none") {
+        mpStatusInitial.textContent = message;
+        mpStatusInitial.style.color = type === "error" ? "#ff9da8" : "";
+    }
 }
 function closeAllHomePanels(except = "") {
     if (except !== "custom") customPanel.style.display = "none";
@@ -1182,16 +1190,22 @@ async function createMultiplayerRoom() {
             headers:{"Content-Type":"application/json"},
             body:JSON.stringify({visibility:multiplayerCreateVisibility})
         });
-        const data = await response.json();
-        if (!response.ok || !data.code) throw new Error(data.error || "Could not create a room.");
-        connectMultiplayerRoom(data.code, true);
+        const raw = await response.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; }
+        catch (_) { throw new Error("Worker returned a non-JSON response (HTTP " + response.status + ")."); }
+        if (!response.ok || !data.code) {
+            throw new Error(data.error || ("Room creation failed (HTTP " + response.status + ")."));
+        }
+        multiplayerSetStatus("Room " + data.code + " created. Connecting...");
+        connectMultiplayerRoom(String(data.code), true);
     } catch (error) {
         multiplayerSetStatus(error.message || "Could not reach the multiplayer server.", "error");
     }
 }
 async function joinMultiplayerRoom() {
     const code = document.getElementById("mpJoinCode").value.trim();
-    if (!/^\\d{4}$/.test(code)) {
+    if (!/^\d{4}$/.test(code)) {
         mpStatusInitial.textContent = "Room codes must be exactly 4 digits.";
         mpStatusInitial.style.color = "#ff9da8";
         return;
@@ -1205,17 +1219,24 @@ function connectMultiplayerRoom(code, creating) {
     const server = getMultiplayerServer();
     const socketUrl = server.replace(/^https:/i, "wss:") + "/room/" + code;
     multiplayerSetStatus("Connecting to room " + code + "...");
-    const socket = new WebSocket(socketUrl);
+    let socket;
+    try {
+        socket = new WebSocket(socketUrl);
+    } catch (error) {
+        multiplayerSetStatus("WebSocket could not start: " + (error.message || "invalid connection URL"), "error");
+        return;
+    }
     multiplayerSocket = socket;
     socket.addEventListener("open", () => {
+        // The Worker reads profile fields directly from the join message.
         const joinData = {
-            type:"join", creating:!!creating, clientId:getMultiplayerClientId(),
-            player:{
-                username:player.username || "Player",
-                color:player.color || "#4ecca3",
-                textColor:player.textColor || "#ffffff",
-                shape:player.shape || "Cube"
-            }
+            type:"join",
+            creating:!!creating,
+            clientId:getMultiplayerClientId(),
+            username:player.username || "Player",
+            color:player.color || "#4ecca3",
+            textColor:player.textColor || "#ffffff",
+            shape:player.shape || "Cube"
         };
         socket.send(JSON.stringify(joinData));
     });
@@ -1225,9 +1246,12 @@ function connectMultiplayerRoom(code, creating) {
         handleMultiplayerMessage(message);
     });
     socket.addEventListener("error", () => {
-        multiplayerSetStatus("Could not connect. Check the Worker URL and room code.", "error");
+        multiplayerSetStatus("WebSocket connection failed. Check the room endpoint and Cloudflare Durable Object binding.", "error");
     });
-    socket.addEventListener("close", () => {
+    socket.addEventListener("close", event => {
+        if (!multiplayerState.disconnecting && !multiplayerState.active) {
+            multiplayerSetStatus("Connection closed before joining (code " + event.code + (event.reason ? ": " + event.reason : "") + ").", "error");
+        }
         if (multiplayerState.disconnecting) return;
         if (multiplayerState.active) {
             multiplayerState.active = false;
@@ -1240,11 +1264,71 @@ function connectMultiplayerRoom(code, creating) {
         }
     });
 }
+function applyRemotePlatformStates(levelIndex, platformStates) {
+    if (!Array.isArray(platformStates) || !levels[levelIndex]) return;
+    const platforms = levels[levelIndex].platforms;
+    for (const state of platformStates) {
+        const platform = platforms[Number(state.index)];
+        if (!platform || !platform.fadeDelay) continue;
+
+        const incomingCycle = Math.max(0, Number(state.fadeCycle) || 0);
+        const localCycle = Math.max(0, Number(platform.fadeCycle) || 0);
+        const incomingElapsed = Math.max(0, Math.min(platform.fadeDelay, Number(state.fadeElapsed) || 0));
+        const incomingRespawnAt = Math.max(0, Number(state.respawnAt) || 0);
+
+        // A higher cycle means a newer respawn. Ignore packets from older cycles.
+        if (incomingCycle < localCycle) continue;
+        if (incomingCycle > localCycle) {
+            platform.fadeCycle = incomingCycle;
+            platform.fadeElapsed = incomingElapsed;
+            platform.fadedOut = !!state.fadedOut;
+            platform.respawnAt = incomingRespawnAt;
+            continue;
+        }
+
+        // Within one cycle, fade progress can only move forward. A remote
+        // disappearance wins over an older visible-state packet.
+        platform.fadeElapsed = Math.max(platform.fadeElapsed || 0, incomingElapsed);
+        if (state.fadedOut) {
+            platform.fadedOut = true;
+            platform.fadeElapsed = platform.fadeDelay;
+            platform.respawnAt = Math.max(platform.respawnAt || 0, incomingRespawnAt);
+        }
+    }
+}
+function upsertRemotePlayer(entry) {
+    const id = entry.id;
+    if (!id || id === multiplayerState.playerId) return;
+    const old = multiplayerState.remotePlayers.find(p => p.id === id);
+    const lobbyProfile = (multiplayerState.players || []).find(p => p.id === id) || {};
+    const x = Number(entry.x), y = Number(entry.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const remote = old || { id, x, y, targetX:x, targetY:y };
+    if (!old) {
+        remote.x = x; remote.y = y;
+    }
+    // Position packets may omit appearance fields. Keep the last known profile
+    // instead of allowing a partial packet to reset a custom character to Cube.
+    const stableProfile = {
+        username: lobbyProfile.username || old?.username || entry.username || "Player",
+        color: lobbyProfile.color || old?.color || entry.color || "#4ecca3",
+        textColor: lobbyProfile.textColor || old?.textColor || entry.textColor || "#ffffff",
+        shape: lobbyProfile.shape || old?.shape || entry.shape || "Cube"
+    };
+    remote.targetX = x;
+    remote.targetY = y;
+    Object.assign(remote, entry, stableProfile, { id, targetX:x, targetY:y });
+    if (!old) multiplayerState.remotePlayers.push(remote);
+    if (Array.isArray(entry.platformStates)) {
+        applyRemotePlatformStates(Number(entry.levelIndex), entry.platformStates);
+    }
+}
+
 function handleMultiplayerMessage(message) {
     if (message.type === "joined") {
         multiplayerState.active = true;
         multiplayerState.roomCode = message.code;
-        multiplayerState.playerId = message.playerId;
+        multiplayerState.playerId = message.playerId || message.id || "";
         multiplayerState.isHost = !!message.isHost;
         multiplayerState.visibility = message.visibility === "public" ? "public" : "private";
         multiplayerState.ready = false;
@@ -1270,9 +1354,9 @@ function handleMultiplayerMessage(message) {
             const previousIds = new Set(previous.map(entry => entry.id));
             const nextIds = new Set(next.map(entry => entry.id));
             next.filter(entry => !previousIds.has(entry.id) && entry.id !== multiplayerState.playerId)
-                .forEach(() => showGameNotification("Player Has Joined The Game."));
+                .forEach(entry => showGameNotification((entry.username || "Player") + " joined the game."));
             previous.filter(entry => !nextIds.has(entry.id) && entry.id !== multiplayerState.playerId)
-                .forEach(() => showGameNotification("Player Has Left The Game."));
+                .forEach(entry => showGameNotification((entry.username || "Player") + " left the game."));
         }
         multiplayerState.players = next;
         const ownEntry = next.find(entry => entry.id === multiplayerState.playerId);
@@ -1280,14 +1364,40 @@ function handleMultiplayerMessage(message) {
         renderMultiplayerPlayers();
         syncHostControls();
     } else if (message.type === "positions" || message.type === "player_positions") {
-        multiplayerState.remotePlayers = (message.players || []).filter(entry => entry.id !== multiplayerState.playerId);
-    } else if (message.type === "position") {
-        const entry = message.player || message;
-        if (entry.id && entry.id !== multiplayerState.playerId) {
-            const old = multiplayerState.remotePlayers.filter(p => p.id !== entry.id);
-            old.push(entry);
-            multiplayerState.remotePlayers = old;
+        for (const raw of (message.players || [])) {
+            const coords = raw.position || raw;
+            const known = multiplayerState.players.find(p => p.id === raw.id) || {};
+            const cached = multiplayerState.remotePlayers.find(p => p.id === raw.id) || {};
+            upsertRemotePlayer({
+                ...cached, ...known, ...raw, ...coords,
+                id: raw.id || known.id,
+                username: known.username || cached.username || raw.username || "Player",
+                color: known.color || cached.color || raw.color || "#4ecca3",
+                textColor: known.textColor || cached.textColor || raw.textColor || "#ffffff",
+                shape: known.shape || cached.shape || raw.shape || "Cube",
+                levelIndex: raw.levelIndex !== undefined ? raw.levelIndex :
+                    (coords.levelIndex !== undefined ? coords.levelIndex : known.levelIndex),
+                platformStates: coords.platformStates || raw.platformStates
+            });
         }
+    } else if (message.type === "position") {
+        // Coordinates and platform states are relayed inside `position`.
+        const coords = message.position || message.player?.position || message.player || message;
+        const profile = message.player || message;
+        const id = message.id || profile.id || coords.id;
+        const known = multiplayerState.players.find(p => p.id === id) || {};
+        const cached = multiplayerState.remotePlayers.find(p => p.id === id) || {};
+        upsertRemotePlayer({
+            ...cached, ...known, ...profile, ...coords,
+            id: id || known.id,
+            username: known.username || cached.username || message.username || profile.username || coords.username || "Player",
+            color: known.color || cached.color || message.color || profile.color || coords.color || "#4ecca3",
+            textColor: known.textColor || cached.textColor || message.textColor || profile.textColor || coords.textColor || "#ffffff",
+            shape: known.shape || cached.shape || message.shape || profile.shape || coords.shape || "Cube",
+            levelIndex: message.levelIndex !== undefined ? message.levelIndex :
+                (coords.levelIndex !== undefined ? coords.levelIndex : profile.levelIndex),
+            platformStates: coords.platformStates || message.platformStates
+        });
     } else if (message.type === "error") {
         multiplayerSetStatus(message.message || "Multiplayer error.", "error");
         if (hostControlStatus) hostControlStatus.textContent = message.message || "Multiplayer error.";
@@ -1295,11 +1405,28 @@ function handleMultiplayerMessage(message) {
         multiplayerState.isHost = !!message.isHost;
         renderMultiplayerPlayers();
         syncHostControls();
-    } else if (message.type === "started") {
-        multiplayerState.selectedLevel = Number(message.levelIndex) || 0;
-        multiplayerState.startedAt = Number(message.startedAt) || Date.now();
+    } else if (message.type === "game_state" && message.inProgress) {
+        // The Worker sends this to late joiners so they can enter the host's current level.
+        multiplayerState.selectedLevel = Number(
+            message.levelIndex !== undefined ? message.levelIndex : message.level
+        ) || 0;
+        multiplayerState.startedAt = Number(message.startedAt || message.startTime) || Date.now();
         multiplayerPanel.style.display = "none";
+        mpLobbyView.style.display = "none";
         closeHostControls();
+        closeSelector();
+        beginMultiplayerLevel(multiplayerState.selectedLevel, multiplayerState.startedAt);
+    } else if (message.type === "started" || message.type === "start") {
+        // The current Worker broadcasts {type:"start", level, startTime}.
+        // Also accept the newer {type:"started", levelIndex, startedAt} shape.
+        multiplayerState.selectedLevel = Number(
+            message.levelIndex !== undefined ? message.levelIndex : message.level
+        ) || 0;
+        multiplayerState.startedAt = Number(message.startedAt || message.startTime) || Date.now();
+        multiplayerPanel.style.display = "none";
+        mpLobbyView.style.display = "none";
+        closeHostControls();
+        closeSelector();
         beginMultiplayerLevel(multiplayerState.selectedLevel, multiplayerState.startedAt);
     } else if (message.type === "room_code") {
         multiplayerState.roomCode = String(message.code || multiplayerState.roomCode);
@@ -1889,7 +2016,7 @@ function initLevelMatrices() {
         const hx = Math.min(level.width - 260, Math.max(260, Math.floor(level.width * .52)));
         level.hazards = [{ baseX:hx, x:hx, y:278+(index%3)*22, w:24, h:24, range:48+(index%4)*8, speed:.0012+(index%3)*.00018, phase:index*.8 }];
         level.platforms.forEach((platform, pIndex) => {
-            if (pIndex > 0 && pIndex % 3 === 1) { platform.fadeDelay=1.6; platform.fadeElapsed=0; platform.fadedOut=false; }
+            if (pIndex > 0 && pIndex % 3 === 1) { platform.fadeDelay=1.6; platform.fadeElapsed=0; platform.fadedOut=false; platform.respawnAt=0; platform.fadeCycle=0; }
         });
     });
 
@@ -2246,7 +2373,8 @@ function openSelector() {
             selectorPanel.style.display = "none";
             if (multiplayerState.active) {
                 if (multiplayerState.isHost) {
-                    sendMultiplayerMessage({type:"start", levelIndex:idx});
+                    // The deployed Worker expects the selected level in `level`.
+                    sendMultiplayerMessage({type:"start", level:idx});
                 }
                 return;
             }
@@ -2656,16 +2784,37 @@ function sendMultiplayerPosition() {
     const now = Date.now();
     if (now - multiplayerState.lastPositionSentAt < 80) return;
     multiplayerState.lastPositionSentAt = now;
+    // The Worker stores and relays movement from the nested `position` object.
+    // Keep profile fields at the top level so the relay can associate them with the player.
     sendMultiplayerMessage({
         type:"position",
-        levelIndex:currentLevel,
-        x:player.x, y:player.y, lookRight:player.lookRight,
+        position:{
+            levelIndex:currentLevel,
+            x:player.x, y:player.y, lookRight:player.lookRight,
+            platformStates:levels[currentLevel].platforms.map((platform, index) => ({
+                index, x:platform.x, y:platform.y,
+                fadeElapsed:platform.fadeElapsed || 0,
+                fadedOut:!!platform.fadedOut, respawnAt:platform.respawnAt || 0,
+                fadeCycle:platform.fadeCycle || 0
+            })).filter(state => {
+                const platform = levels[currentLevel].platforms[state.index];
+                return platform.fadeDelay || platform.motion;
+            })
+        },
         username:player.username, color:player.color, textColor:player.textColor,
         shape:player.shape
     });
 }
 
 function update() {
+    // Smooth remote-player motion between network snapshots instead of snapping.
+    for (const remote of multiplayerState.remotePlayers) {
+        if (!Number.isFinite(remote.targetX) || !Number.isFinite(remote.targetY)) continue;
+        remote.x += (remote.targetX - remote.x) * 0.32;
+        remote.y += (remote.targetY - remote.y) * 0.32;
+        if (Math.abs(remote.targetX - remote.x) < 0.08) remote.x = remote.targetX;
+        if (Math.abs(remote.targetY - remote.y) < 0.08) remote.y = remote.targetY;
+    }
     bgHue = (bgHue + 0.25) % 360;
     shaderShock = shaderShock > 0.001 ? shaderShock * 0.90 : 0;
     if (gameState === "PLAYING") {
@@ -2734,7 +2883,7 @@ function update() {
     if (gameState === "PLAYING" && !isPaused) {
         const lvl = levels[currentLevel];
         for (const hazard of (lvl.hazards || [])) hazard.x = hazard.baseX + Math.sin(performance.now()*hazard.speed+hazard.phase)*hazard.range;
-        const platformFadeNow = performance.now();
+        const platformFadeNow = Date.now();
         for (const platform of lvl.platforms) {
             if (!platform.fadeDelay) continue;
 
@@ -2744,6 +2893,7 @@ function update() {
                     platform.fadedOut = false;
                     platform.fadeElapsed = 0;
                     platform.respawnAt = 0;
+                    platform.fadeCycle = (platform.fadeCycle || 0) + 1;
                 }
                 continue;
             }
@@ -2784,8 +2934,10 @@ function update() {
         } else {
             player.vx = 0;
         }
-        if (movPlatExEnabled && currentLevel >= 29 && currentLevel <= 39) {
-            const motionNow = performance.now();
+        if ((movPlatExEnabled || multiplayerState.active) && currentLevel >= 29 && currentLevel <= 39) {
+            const motionNow = multiplayerState.active && multiplayerState.startedAt
+                ? Math.max(0, Date.now() - multiplayerState.startedAt)
+                : performance.now();
             for (const platform of lvl.platforms) {
                 if (!platform.motion) continue;
                 const motion = platform.motion;
