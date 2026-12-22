@@ -3,4 +3,4 @@ Welcome to the OFFICAL BLOCKZ GitHub page, here, I will add a link to BLOCKZ, it
 
 [Click Here To Play!](https://slimedhacker.github.io/blockz/)
 
-Credit goes to SoincA615, SlimedHacker and Nullocked000
+Support and help goes to SoincA615, Me and Nullocked000
